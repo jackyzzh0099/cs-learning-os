@@ -1,0 +1,16 @@
+node_modules/
+.private/
+.wrangler/
+dist/
+.env
+.env.*
+.dev.vars*
+*.sqlite*
+*.db
+*-backup.json
+*token*.txt
+.wrangler-deploy.jsonc
+.codex-attachments/
+*.dpapi
+*.sql.gz
+learning_snapshot*.json

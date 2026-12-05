@@ -1,0 +1,633 @@
+openapi: "3.1.0"
+info:
+  title: "栈间管理 API"
+  version: "1.0.0"
+  description: "业务管理接口。网页管理员的会话和凭据管理使用内部接口。"
+servers:
+  -
+    url: "/api/v1"
+security:
+  -
+    AgentToken: []
+paths:
+  /state:
+    get:
+      operationId: "state"
+      summary: "读取当前全局版本和学习数据"
+      responses:
+        "200":
+          description: "成功"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/State"
+        default:
+          description: "请求失败"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /summary:
+    get:
+      operationId: "summary"
+      summary: "读取统计"
+      parameters:
+        -
+          name: "id"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "kind"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "status"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "week"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "priority"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "track"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "routes"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "projects"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "goals"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "concepts"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "chapters"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "q"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "from"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "to"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "sort"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "page"
+          in: "query"
+          schema:
+            type: "integer"
+        -
+          name: "limit"
+          in: "query"
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          description: "成功"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Summary"
+        default:
+          description: "请求失败"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /records:
+    get:
+      operationId: "records"
+      summary: "过滤和分页读取记录"
+      parameters:
+        -
+          name: "id"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "kind"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "status"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "week"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "priority"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "track"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "routes"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "projects"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "goals"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "concepts"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "chapters"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "q"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "from"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "to"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "sort"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "page"
+          in: "query"
+          schema:
+            type: "integer"
+        -
+          name: "limit"
+          in: "query"
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          description: "成功"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Page"
+        default:
+          description: "请求失败"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /export:
+    get:
+      operationId: "export"
+      summary: "导出完整或筛选后的业务数据"
+      parameters:
+        -
+          name: "id"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "kind"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "status"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "week"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "priority"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "track"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "routes"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "projects"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "goals"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "concepts"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "chapters"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "q"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "from"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "to"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "sort"
+          in: "query"
+          schema:
+            type: "string"
+        -
+          name: "page"
+          in: "query"
+          schema:
+            type: "integer"
+        -
+          name: "limit"
+          in: "query"
+          schema:
+            type: "integer"
+      responses:
+        "200":
+          description: "成功"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Export"
+        default:
+          description: "请求失败"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /schema:
+    get:
+      operationId: "schema"
+      summary: "查看动态记录字段和关系"
+      responses:
+        "200":
+          description: "成功"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Schema"
+        default:
+          description: "请求失败"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /history:
+    get:
+      operationId: "history"
+      summary: "读取操作历史"
+      responses:
+        "200":
+          description: "成功"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/History"
+        default:
+          description: "请求失败"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /preview:
+    post:
+      operationId: "preview"
+      summary: "预览修改或撤销"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/Plan"
+      responses:
+        "200":
+          description: "成功"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Preview"
+        default:
+          description: "请求失败"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  /commit:
+    post:
+      operationId: "commit"
+      summary: "提交签名预览"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CommitRequest"
+      responses:
+        "200":
+          description: "成功"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CommitResult"
+        default:
+          description: "请求失败"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+components:
+  securitySchemes:
+    AgentToken:
+      type: "http"
+      scheme: "bearer"
+  schemas:
+    Record:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+        kind:
+          type: "string"
+        title:
+          type: "string"
+        version:
+          type: "integer"
+        created:
+          type: "string"
+        updated:
+          type: "string"
+      required:
+        - "id"
+        - "kind"
+        - "title"
+    State:
+      type: "object"
+      properties:
+        schema:
+          type: "integer"
+        revision:
+          type: "integer"
+        records:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/Record"
+      required:
+        - "schema"
+        - "revision"
+        - "records"
+    Page:
+      type: "object"
+      properties:
+        revision:
+          type: "integer"
+        total:
+          type: "integer"
+        page:
+          type: "integer"
+        limit:
+          type: "integer"
+        records:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/Record"
+      required:
+        - "revision"
+        - "total"
+        - "page"
+        - "limit"
+        - "records"
+    Summary:
+      type: "object"
+      properties:
+        revision:
+          type: "integer"
+        tasks:
+          type: "integer"
+        done:
+          type: "integer"
+        minutes:
+          type: "integer"
+        projects:
+          type: "integer"
+        chaptersDone:
+          type: "integer"
+        assets:
+          type: "integer"
+      required: []
+    Export:
+      allOf:
+        -
+          "$ref": "#/components/schemas/State"
+        -
+          type: "object"
+          properties:
+            partial:
+              type: "boolean"
+            exported:
+              type: "string"
+              format: "date-time"
+          required:
+            - "partial"
+    Schema:
+      type: "object"
+      properties:
+        version:
+          type: "integer"
+        kinds:
+          type: "object"
+        fields:
+          type: "object"
+        layout:
+          type: "object"
+      required: []
+    History:
+      type: "object"
+      properties:
+        entries:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              revision:
+                type: "integer"
+              actor:
+                type: "string"
+              source:
+                type: "string"
+              stamp:
+                type: "string"
+              changes:
+                type: "array"
+                items:
+                  type: "object"
+                  properties:
+                    id:
+                      type: "string"
+                    title:
+                      type: "string"
+                    action:
+                      type: "string"
+                  required: []
+            required: []
+      required: []
+    Plan:
+      type: "object"
+      properties:
+        revision:
+          type: "integer"
+        mode:
+          enum:
+            - "edit"
+            - "undo"
+        target:
+          type: "integer"
+        ops:
+          type: "array"
+          items:
+            type: "object"
+            properties:
+              id:
+                type: "string"
+              action:
+                enum:
+                  - "create"
+                  - "update"
+              record:
+                type: "object"
+            required:
+              - "action"
+              - "record"
+      required:
+        - "revision"
+    Preview:
+      type: "object"
+      properties:
+        data:
+          type: "object"
+        signature:
+          type: "string"
+        counts:
+          type: "object"
+          properties:
+            create:
+              type: "integer"
+            update:
+              type: "integer"
+            move:
+              type: "integer"
+            delete:
+              type: "integer"
+          required: []
+      required:
+        - "data"
+        - "signature"
+        - "counts"
+    CommitRequest:
+      type: "object"
+      properties:
+        preview:
+          "$ref": "#/components/schemas/Preview"
+      required:
+        - "preview"
+    CommitResult:
+      type: "object"
+      properties:
+        revision:
+          type: "integer"
+        changed:
+          type: "integer"
+        replayed:
+          type: "boolean"
+      required:
+        - "revision"
+    Error:
+      type: "object"
+      properties:
+        error:
+          type: "string"
+        code:
+          type: "integer"
+      required:
+        - "error"
+        - "code"

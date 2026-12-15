@@ -70,6 +70,13 @@ async function onAction(a,id,el){
  if(a==='menu'){const open=$('.shell').classList.toggle('menu-open');$('.mobilemenu')?.setAttribute('aria-expanded',String(open));return}
  if(a==='search'){search();return}
  if(a==='view'){detail(id);return}
+ if(a==='jump-today'){
+  s.week=monday();s.focusDay=day();s.selected.clear();
+  if(s.section==='classes'&&id==='os')await navigate('home');else await show();
+  const dest=document.querySelector(id==='course'?'.workspace.course':'.workspace.os');
+  dest.tabIndex=-1;dest.focus({preventScroll:true});
+  dest.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});return
+ }
  if(a==='pick-day'){s.focusDay=id;await show();return}
  if(a==='move-week'||a==='now'){
   s.week=a==='now'?monday():shift(s.week,Number(id));

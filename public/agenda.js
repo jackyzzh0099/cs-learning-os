@@ -84,7 +84,7 @@ function block({t,i,w}){
     (!done(t)?action(t.status==='进行中'?'toggle-task':'begin',t.status==='进行中'?'✓ 完成':'▷ 开始',t.id,'tileaction'):'')+'</div>';
 }
 
-function workMap(items,weight,heading,showBar,course){
+function workMap(items,weight,heading,course){
   const timed=items.map((t,i)=>({t,i,w:weight(t)})).filter(x=>x.w>0).sort((a,b)=>b.w-a.w);
   const unknown=items.length-timed.length;
   const planned=sum(items,weight),finished=sum(items.filter(done),weight);
@@ -96,7 +96,6 @@ function workMap(items,weight,heading,showBar,course){
     '<div class="workprogress"><b>'+pct+'%</b><progress value="'+finished+'" max="'+planned+'" aria-label="按预计用时计算的完成进度"></progress>'+
     '<span>完成 '+fmt(finished)+' / '+fmt(planned)+' 分 · 剩余 '+fmt(planned-finished)+' 分</span></div>':
     '<div class="blankmap">'+(unknown?'任务还没有预计用时。点「记录」补上分钟数，即可生成时间图。':'当前没有任务。可以在清单里添加，或从「待安排」选择日期。')+'</div>')+
-    (showBar?'<div class="capacity" hidden><b></b><progress max="1" aria-label="今日未完成计划占剩余时间"></progress><span></span><small></small></div>':'')+
     '<div class="mapnote"><span class="scale-note"></span>绿色按已完成任务的预计用时计算。'+
     (weight===daily&&items.some(t=>daily(t)!==total(t))?'跨日用时按天均分。':'')+
     (unknown?'另有 '+unknown+' 项未估时，仅计入任务数。':'')+'</div></section>';
@@ -106,36 +105,43 @@ function workMap(items,weight,heading,showBar,course){
 export function capacity(tasks,now=new Date()){
   const date=day(now);
   const remaining=Math.max(1,Math.ceil((Date.parse(date+'T00:00:00+08:00')+86400000-now.getTime())/60000));
-  const open=tasks.filter(t=>t.kind==='task'&&!done(t)&&t.status!=='已归档'&&onDate(t,date));
+  const all=tasks.filter(t=>t.kind==='task'&&t.status!=='已归档'&&onDate(t,date));
+  const open=all.filter(t=>!done(t));
   const needed=sum(open,daily),ratio=needed/remaining;
   const stops=[[61,189,142],[91,155,240],[247,149,62]];
   const pos=Math.min(1,ratio)*2,lo=pos<1?0:1;
   const color=stops[lo].map((v,i)=>Math.round(v+(stops[lo+1][i]-v)*(pos-lo)));
-  return {remaining,needed,ratio,color,unknown:open.filter(t=>!total(t)).length};
+  const coursework=sum(open.filter(t=>t.track==='课内'),daily);
+  return {all,remaining,needed,ratio,color,coursework,outside:Math.max(0,needed-coursework),unknown:open.filter(t=>!total(t)).length};
 }
 
 const duration=n=>n<60?fmt(n)+' 分':Math.floor(n/60)+' 小时'+(n%60?' '+fmt(n%60)+' 分':'');
 export function updateCapacity(root){
   const bar=root.querySelector('.capacity');
   if(!bar)return;
-  bar.hidden=s.focusDay!==day();
-  if(bar.hidden)return;
-  const {remaining,needed,ratio,color,unknown}=capacity(s.records);
+  const {all,remaining,needed,ratio,color,unknown,coursework,outside}=capacity(s.records);
   const pct=Math.round(ratio*100);
   bar.style.setProperty('--pressure','rgb('+color.join(' ')+')');
   bar.querySelector('progress').value=Math.min(1,ratio);
   bar.querySelector('b').textContent=pct+'%';
-  bar.querySelector('span').textContent=duration(needed)+' / '+duration(remaining);
-  bar.querySelector('small').textContent='今日全部未完成 / 距午夜'+(ratio>1?' · 超出 '+duration(needed-remaining):'')+(unknown?' · '+unknown+' 项未估时':'');
+  bar.querySelector('span').textContent='未完成 '+duration(needed)+' / 距午夜 '+duration(remaining);
+  bar.querySelector('.overview-count').textContent=short(day())+'　已完成 '+count(all)+' / '+all.length+' 项';
+  bar.querySelector('.balance').textContent=(ratio>1?'超出 '+duration(needed-remaining):'余量 '+duration(remaining-needed))+(unknown?' · '+unknown+' 项未估时':'');
+  for(const [id,label,minutes] of [['os','课外',outside],['course','课内',coursework]]){
+    const group=all.filter(t=>(t.track==='课内')===(id==='course'));
+    const btn=bar.querySelector('[data-id="'+id+'"]');
+    btn.querySelector('em').textContent=label+' · '+(group.length-count(group))+' 项待办';
+    btn.querySelector('strong').textContent=duration(minutes);
+  }
 }
 
-function panel(list,idx,course,showBar){
+function panel(list,idx,course){
   const heading=course?'课内任务':'OS 学习';
   const ordered=[...list].sort((a,b)=>Number(done(a))-Number(done(b))||
     Number(b.status==='进行中')-Number(a.status==='进行中')||
     Number(b.priority==='高')-Number(a.priority==='高')||total(b)-total(a));
   const id=course?'class-add':'quick-add';
-  return '<div class="workspace '+(course?'course':'os')+'">'+workMap(ordered,idx<0?total:daily,heading,showBar,course)+
+  return '<div class="workspace '+(course?'course':'os')+'">'+workMap(ordered,idx<0?total:daily,heading,course)+
     '<section class="queue"><h2>'+heading+'清单 <small>'+list.filter(t=>!done(t)).length+' 项未完成</small></h2>'+
     '<form class="quick-add" id="'+id+'"><input name="title" required maxlength="120" autocomplete="off" aria-label="新建'+heading+'" placeholder="'+(course?'课内 · ':'')+(idx<0?'添加到本周':'添加到 '+short(s.focusDay))+'">'+
     '<input name="expected" type="number" min="1" max="10000000" placeholder="分钟" aria-label="预计分钟">'+
@@ -154,13 +160,17 @@ export function home(){
   const minutes=tally(s.records.filter(r=>inWeek(r,s.week)&&(!only||isCourse(r)))).minutes;
   const os=list.filter(t=>!isCourse(t)),classes=list.filter(isCourse);
   const chip=(v,label)=>'<button data-a="pick-day" data-id="'+v+'" aria-pressed="'+(s.focusDay===v)+'">'+label+'</button>';
-  return '<section class="timeline"><div class="weekstat"><div>整周完成 <b>'+count(tasks)+' / '+tasks.length+' 项</b></div>'+
+  return '<section class="capacity" aria-label="今日概览"><div class="dayinfo"><div class="daytitle"><h2>今日概览</h2><small class="overview-count"></small></div>'+
+    '<div class="meter"><b></b><progress max="1" aria-label="今日未完成计划占剩余时间"></progress></div>'+
+    '<div class="daydetail"><span></span><small class="balance"></small></div></div>'+
+    '<div class="daylinks">'+['os','course'].map(id=>action('jump-today','<em></em><strong></strong>'+icon('right'),id,'daylink')).join('')+'</div></section>'+
+    '<section class="timeline"><div class="weekstat"><div>整周完成 <b>'+count(tasks)+' / '+tasks.length+' 项</b></div>'+
     '<progress aria-label="整周完成项数" max="'+(tasks.length||1)+'" value="'+count(tasks)+'"></progress>'+
     '<small>实际记录 '+minutes+' 分钟</small><div class="switches">'+chip('all','整周')+chip('pending','待安排 '+pending.length)+'</div></div>'+
     '<div class="columns">'+dates.map((d,i)=>column(d,days[i],max,i)).join('')+'</div></section>'+
     '<div class="belowweek"><span>每日预计分钟 · 绿色为已完成部分 · 跨日均分</span>'+action('nav','管理周计划 '+icon('right'),'plan','plain')+'</div>'+
-    (only?panel(classes,idx,true,true):
-      panel(os,idx,false,true)+panel(classes,idx,true,false))+
+    (only?panel(classes,idx,true):
+      panel(os,idx,false)+panel(classes,idx,true))+
     (only?action('nav','返回全部安排 '+icon('right'),'home','plain'):'<footer class="goalrow">'+(goal?action('view','周目标　'+esc(goal.title),goal.id,'plain'):action('new','＋ 设置周目标','week','plain'))+
     action('nav','工程项目 '+icon('right'),'projects','plain')+'</footer>');
 }

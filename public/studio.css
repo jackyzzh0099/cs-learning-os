@@ -257,10 +257,43 @@
 .workspace.course {margin-top:1rem;border-color:color-mix(in srgb,#ac92eb 38%,var(--edge2))}
 .course .maphead h2:before {content:"";width:.6rem;height:.6rem;border-radius:3px;background:#b4a2e7}
 .workspace:has(.blankmap) {--mapheight:9rem}
-.capacity {display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:.1rem .9rem;font-size:.82rem;border-top:1px solid var(--edge2);padding-top:.55rem;margin:.55rem 0}
-.capacity b {color:var(--pressure);font-size:1.16rem}
-.capacity small {grid-column:1/-1;color:var(--muted);font-size:.76rem}
-.capacity progress {accent-color:var(--pressure);min-width:1rem}
+
+
+.studio .capacity {
+ display:grid;grid-template-columns:minmax(0,1.65fr) minmax(19rem,1fr);
+ align-items:center;gap:1.6rem;margin-bottom:1rem;padding:1.05rem 1.3rem;
+ background:linear-gradient(112deg,color-mix(in srgb,var(--hours) 9%,var(--surface)),var(--surface));
+ border:1px solid var(--edge2);border-radius:1.35rem;box-shadow:inset 0 1px var(--edge);
+}
+.daytitle,.daydetail,.meter {display:flex;align-items:center;gap:.85rem}
+.daytitle h2 {font-size:1.14rem}
+.daytitle small,.daydetail {font-size:.81rem;color:var(--muted)}
+.daydetail {justify-content:space-between;flex-wrap:wrap;row-gap:.12rem}
+.balance {font-size:inherit}
+.meter {margin:.25rem 0}
+.meter b {color:color-mix(in srgb,var(--pressure) 76%,var(--ink));font-size:1.25rem;line-height:1.45}
+.studio .meter progress {min-width:1rem;flex:1;height:.55rem;accent-color:var(--pressure)}
 .capacity progress::-webkit-progress-value {background:var(--pressure)}
 .capacity progress::-moz-progress-bar {background:var(--pressure)}
-@media(max-width:42rem){.capacity {font-size:.75rem;gap:.1rem .5rem}.capacity b{font-size:1rem}}
+.daylinks {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.daylink {display:grid;grid-template-columns:1fr auto;gap:.3rem;justify-items:start;padding:.9rem;border:1px solid var(--edge2);border-radius:1rem;background:color-mix(in srgb,var(--hours) 12%,var(--paper))}
+.daylink[data-id=course] {background:color-mix(in srgb,#a88beb 16%,var(--paper))}
+.daylink em {color:var(--muted);font:500 .8rem/1.5 var(--body-font)}
+.daylink strong {font-size:1.06rem;grid-column:1}
+.daylink svg {grid-column:2;grid-row:1/3;color:var(--muted)}
+.daylink:hover {border-color:var(--hours)}
+.workspace {scroll-margin-top:1rem}
+@media(max-width:64rem){
+ .studio .capacity {grid-template-columns:1fr;gap:.65rem}
+ .daylink {padding:.6rem .85rem;grid-template-columns:1fr auto auto;align-items:center}
+ .daylink strong,.daylink svg {grid-area:auto}
+}
+@media(max-width:42rem){
+ .studio .capacity {padding:.85rem;gap:.6rem}
+ .daytitle,.meter {gap:.55rem}
+ .daydetail,.daytitle small,.daylink em {font-size:.74rem}
+ .daytitle h2,.meter b {font-size:1.02rem}
+ .daylink {grid-template-columns:1fr auto;padding:.55rem .6rem;gap:.07rem}
+ .daylink strong {grid-column:1;font-size:.9rem}
+ .daylink svg {grid-column:2;grid-row:1/3;width:1rem}
+}

@@ -86,6 +86,8 @@ test('capacity combines school and OS across Shanghai midnight, including paused
  const arr=[t,{...t,track:'课内'},{...t,status:'已完成'},{...t,status:'已归档'}];
  const now=new Date(start+'T22:00:00+08:00');
  assert.equal(capacity(arr,now).ratio,.5);
+ assert.equal(capacity(arr,now).coursework,30);
+ assert.equal(capacity(arr,now).outside,30);
  assert.deepEqual(capacity(arr,now).color,[91,155,240]);
  assert.equal(capacity(arr,new Date(start+'T23:30:00+08:00')).ratio,2);
  assert.equal(capacity(arr,new Date('2026-02-02T00:00:00+08:00')).needed,0);

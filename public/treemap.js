@@ -164,10 +164,39 @@ export function bindMap(root) {
     tile.style.setProperty('--mx',100*(e.clientX-r.left)/r.width+'%');
     tile.style.setProperty('--my',100*(e.clientY-r.top)/r.height+'%');
   };
+  const list=root.querySelector('.entries');
+  let follow;
+  function reveal(row){
+    if(!row?.isConnected||!list||list.scrollHeight<=list.clientHeight)return;
+    const boundary=list.getBoundingClientRect(), item=row.getBoundingClientRect();
+    if(item.top>=boundary.top-1&&item.bottom<=boundary.bottom+1)return;
+    const offset=item.top-boundary.top-Math.max(0,(list.clientHeight-item.height)/2);
+    list.scrollTo({top:list.scrollTop+offset,
+      behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  }
   for(const el of root.querySelectorAll('[data-pair]')){
     const pair=root.querySelectorAll('[data-pair="'+el.dataset.pair+'"]');
     const set=on=>pair.forEach(node=>node.classList.toggle('linked',on));
-    el.onmouseenter=el.onfocusin=()=>set(true);
-    el.onmouseleave=el.onfocusout=()=>set(false);
+    const row=[...pair].find(node=>node.matches('.entry'));
+    if(el===row){
+      el.onmouseenter=el.onfocusin=()=>set(true);
+      el.onmouseleave=el.onfocusout=()=>set(false);
+      continue;
+    }
+    el.onpointerenter=e=>{
+      if(e.pointerType==='touch')return;
+      set(true);
+      clearTimeout(follow);
+      follow=setTimeout(()=>reveal(row),110);
+    };
+    el.onpointerleave=()=>{
+      clearTimeout(follow);
+      set(false);
+    };
+    el.onfocusin=e=>{
+      set(true);
+      if(e.target.matches(':focus-visible'))reveal(row);
+    };
+    el.onfocusout=()=>set(false);
   }
 }

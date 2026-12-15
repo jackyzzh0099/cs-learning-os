@@ -1,6 +1,8 @@
 // Shared by browser, server and management tools. All domain fields are declared here.
 export const kinds={task:'学习任务',week:'周计划',route:'学习路线',chapter:'章节',concept:'知识点',project:'工程项目',milestone:'里程碑',test:'测试记录',goal:'阶段目标',ability:'能力',note:'笔记',resource:'资源',time:'学习时长'};
 export const states=['未开始','进行中','已完成','暂停','待复习','已归档'];
+export const taskStates=[...states.slice(0,-1),'跳过','已归档'];
+export const counted=t=>t.status!=='跳过'&&t.status!=='已归档';
 export const mastery=['未学习','正在学习','初步理解','能够解释','能够应用','熟练掌握','需要复习'];
 const any=Object.keys(kinds);
 export const fields={
@@ -19,5 +21,5 @@ export function shift(d,offset){const date=new Date(d+'T12:00:00Z');date.setUTCD
 export function monday(d=day()){return shift(d,-((new Date(d+'T12:00:00Z').getUTCDay()+6)%7))}
 export function tally(items){
  const tasks=items.filter(r=>r.kind==='task'), times=items.filter(r=>r.kind==='time');
- return {tasks:tasks.length,done:tasks.filter(r=>r.status==='已完成').length,minutes:[...tasks,...times].reduce((n,r)=>n+(r.actual||0),0),projects:items.filter(r=>r.kind==='project').length,chaptersDone:items.filter(r=>r.kind==='chapter'&&r.status==='已完成').length,assets:items.filter(r=>['note','resource','test'].includes(r.kind)).length};
+ return {tasks:tasks.filter(counted).length,done:tasks.filter(r=>r.status==='已完成').length,minutes:[...tasks,...times].reduce((n,r)=>n+(r.actual||0),0),projects:items.filter(r=>r.kind==='project').length,chaptersDone:items.filter(r=>r.kind==='chapter'&&r.status==='已完成').length,assets:items.filter(r=>['note','resource','test'].includes(r.kind)).length};
 }

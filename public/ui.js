@@ -1,4 +1,4 @@
-import { kinds, fields, layout, monday, day } from './model.js';
+import { taskStates, kinds, fields, layout, monday, day } from './model.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const id = () => crypto.randomUUID();
@@ -224,7 +224,8 @@ function relationField(key, record, records) {
 }
 
 function field(key, record, allRecords) {
-  const [label, type] = fields[key];
+  const [label, fieldType] = fields[key];
+  const type=key==='status'&&record.kind==='task'?taskStates:fieldType;
   const current = record[key] ?? '';
   const required = key === 'week' && ['week','task'].includes(record.kind) ||
     record.kind === 'time' && ['date','actual'].includes(key);

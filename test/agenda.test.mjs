@@ -92,3 +92,24 @@ test('capacity combines school and OS across Shanghai midnight, including paused
  assert.equal(capacity(arr,new Date(start+'T23:30:00+08:00')).ratio,2);
  assert.equal(capacity(arr,new Date('2026-02-02T00:00:00+08:00')).needed,0);
 });
+
+test('skipped tasks are visible but have no weight in the plan or backlog',()=>{
+ const start='2026-01-05', base={kind:'task',start,week:start,expected:30,status:'跳过',title:'sample',id:'x'};
+ const now=new Date(start+'T18:00:00+08:00');
+ const only=capacity([base],now);
+ assert.equal(only.planned,0);
+ assert.equal(only.needed,0);
+ assert.equal(only.skips,1);
+ const mixed=capacity([base,{...base,status:'已完成',expected:45},{...base,status:'暂停',expected:15}],now);
+ assert.equal(mixed.completed,45);
+ assert.equal(mixed.planned,60);
+ assert.equal(mixed.needed,15);
+ const backup={...state};
+ try{
+  Object.assign(state,{records:[base],week:start,focusDay:start,section:'home'});
+  const html=home();
+  assert.match(html,/tile skipped/);
+  assert.match(html,/0 项未完成/);
+  assert.doesNotMatch(html,/NaN|Infinity|max="0"/);
+ }finally{Object.assign(state,backup)}
+});

@@ -1,7 +1,7 @@
 import {updateCapacity} from './agenda.js';
 import {weekHeader} from './agenda.js';
 import {bindMap} from './treemap.js';
-import {day,monday,shift,states,kinds,layout,fields} from './model.js';
+import {day,monday,shift,taskStates as states,kinds,layout,fields} from './model.js';
 import {state as s,api,refresh,of,byId,pageInfo,groupKinds,salt,proof} from './client.js';
 import {$,esc,icon,action,empty,options,art,defaults,id as uuid,rows,row,pill,dialog,close,notify,form as editForm,readForm,markdown} from './ui.js';
 import {businessPage} from './pages.js';
@@ -111,7 +111,7 @@ async function onAction(a,id,el){
  if(a==='viewmode'){s.view=id;await show();return}
  if(['week-prev','week-next','this-week'].includes(a)){s.week=a==='this-week'?monday():shift(s.week,a==='week-prev'?-7:7);s.selected.clear();await show();return}
  if(a==='filters-clear'){s.filters={};await show();return}
- if(a==='carry'){const arr=of('task').filter(t=>t.week<s.week&&!['已归档','已完成'].includes(t.status));dialog('往周未完成任务',arr.length?arr.map(r=>row(r,action('carry-one','移到当前周',r.id,'ghost'))).join(''):empty('没有遗留任务。'));return}
+ if(a==='carry'){const arr=of('task').filter(t=>t.week<s.week&&!['已归档','已完成','跳过'].includes(t.status));dialog('往周未完成任务',arr.length?arr.map(r=>row(r,action('carry-one','移到当前周',r.id,'ghost'))).join(''):empty('没有遗留任务。'));return}
  if(a==='carry-one'){await displayPreview({revision:s.revision,ops:[{id,action:'update',record:{week:s.week}}]});return}
  if(a==='bulk'){
   if(!s.selected.size)throw Error('请先勾选要调整的任务。');

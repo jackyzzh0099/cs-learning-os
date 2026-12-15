@@ -1,4 +1,4 @@
-import {kinds,fields,layout,monday} from '../public/model.js';
+import {taskStates,kinds,fields,layout,monday} from '../public/model.js';
 import {all,one,query,fail,sign,equal} from './common.mjs';
 const metadata=['id','kind','title','version','created','updated','completed'];
 const ordinary=r=>Object.fromEntries(Object.entries(r).filter(([k])=>!['version','created','updated','completed'].includes(k)));
@@ -13,7 +13,7 @@ function validate(r){
   if(metadata.includes(k))continue;
   if(!layout[r.kind].includes(k))fail(422,'此记录不支持字段 '+k);
   const [label,type]=fields[k];let ok=true;
-  if(Array.isArray(type))ok=type.includes(v);
+  if(Array.isArray(type))ok=(k==='status'&&r.kind==='task'?taskStates:type).includes(v);
   else if(type==='refs')ok=Array.isArray(v)&&v.length<=64&&new Set(v).size===v.length&&v.every(validId);
   else if(type==='number')ok=Number.isSafeInteger(v)&&v>=0&&v<=1e7;
   else if(['date','monday'].includes(type))ok=typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&!isNaN(Date.parse(v))&&new Date(v).toISOString().startsWith(v)&&(type!=='monday'||monday(v)===v);

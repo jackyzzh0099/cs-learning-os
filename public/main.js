@@ -1,3 +1,4 @@
+import {updateCapacity} from './agenda.js';
 import {weekHeader} from './agenda.js';
 import {bindMap} from './treemap.js';
 import {day,monday,shift,states,kinds,layout,fields} from './model.js';
@@ -6,12 +7,13 @@ import {$,esc,icon,action,empty,options,art,defaults,id as uuid,rows,row,pill,di
 import {businessPage} from './pages.js';
 import {settingsPage,managePage,adminAction,adminSubmit,saveOps,displayPreview} from './admin.js';
 const drafts=new Map();
-const draftKey=()=>s.week+'/'+s.focusDay;
+const draftKey=(id='quick-add')=>s.week+'/'+s.focusDay+'/'+id;
+setInterval(()=>updateCapacity(app),15000);
 const app=$('#app');let authenticated=false,setupKey=new URLSearchParams(location.hash.slice(1)).get('setup')||'';
 if(setupKey)history.replaceState(null,'',location.pathname);
 $('.skiplink').addEventListener('click',e=>{const main=$('#main');if(main){e.preventDefault();main.tabIndex=-1;main.focus()}});
 const brand='<div class="brand"><span class="brandmark">'+icon('stack')+'</span><div class="brandname">栈间<small>CS Learning OS</small></div></div>';
-const navIcon=k=>k==='stats'?'abilities':k;
+const navIcon=k=>k==='classes'?'assets':k==='stats'?'abilities':k;
 function lock(){
  drafts.clear();authenticated=false;s.records=[];s.history=[];s.security=null;s.selected.clear();s.edit=null;if($('#dialog').open)close();
  const setup=!s.initialized;
@@ -21,20 +23,23 @@ async function boot(){const conf=await api('bootstrap');Object.assign(s,conf);
  if(conf.initialized){try{await refresh();authenticated=true;await navigate(location.hash.slice(1)||'home',false);return}catch(e){if(!/登录|令牌/.test(e.message))throw e}}
  lock();
 }
-function nav(){return [['学习空间',['home','plan','routes','projects']],['长期积累',['goals','abilities','assets','stats']],['管理',['manage','settings']]].map(([label,keys])=>'<div class="navgroup"><div class="navlabel">'+label+'</div>'+keys.map(k=>'<button class="navitem '+(s.section===k?'active':'')+'" '+(s.section===k?'aria-current="page"':'')+' data-a="nav" data-id="'+k+'">'+icon(navIcon(k))+'<span>'+pageInfo[k][0]+'</span></button>').join('')+'</div>').join('')}
+function nav(){return [['学习空间',['home','classes','plan','routes','projects']],['长期积累',['goals','abilities','assets','stats']],['管理',['manage','settings']]].map(([label,keys])=>'<div class="navgroup"><div class="navlabel">'+label+'</div>'+keys.map(k=>'<button class="navitem '+(s.section===k?'active':'')+'" '+(s.section===k?'aria-current="page"':'')+' data-a="nav" data-id="'+k+'">'+icon(navIcon(k))+'<span>'+pageInfo[k][0]+'</span></button>').join('')+'</div>').join('')}
 async function show(){
  if(!authenticated)return;
  if(['settings','manage'].includes(s.section))s.security=await api('security');
- const scroll=$('.entries')?.scrollTop||0;
- const oldFocus=$('.entries')?.dataset.scope;
+ const offsets=new Map([...app.querySelectorAll('.entries')].map(e=>[e.dataset.scope,e.scrollTop]));
  const body=s.section==='manage'?managePage():s.section==='settings'?settingsPage():businessPage();
- app.innerHTML='<div class="shell '+(s.section==='home'?'studio':'')+'"><aside class="sidebar" aria-label="侧栏">'+brand+'<nav>'+nav()+'</nav></aside><button class="scrim" data-a="menu" aria-label="关闭导航"></button><main class="main" id="main"><header class="topbar"><div class="lnav"><button class="mobilemenu iconbtn" data-a="menu" aria-label="展开导航">'+icon('menu')+'</button>'+(s.section==='home'?weekHeader():'<div class="breadcrumbs">我的工作台　/　'+pageInfo[s.section][0]+'</div>')+'</div><div class="toolbar">'+action('search',icon('search')+'<span class="sr">搜索</span> <span>搜索</span><kbd>Ctrl K</kbd>','','button')+action('new',icon('plus')+'<span class="sr">新建任务</span> 新建任务','task','primary')+'</div></header>'+body+'</main></div>';
+ app.innerHTML='<div class="shell '+(['home','classes'].includes(s.section)?'studio':'')+'"><aside class="sidebar" aria-label="侧栏">'+brand+'<nav>'+nav()+'</nav></aside><button class="scrim" data-a="menu" aria-label="关闭导航"></button><main class="main" id="main"><header class="topbar"><div class="lnav"><button class="mobilemenu iconbtn" data-a="menu" aria-label="展开导航">'+icon('menu')+'</button>'+(['home','classes'].includes(s.section)?weekHeader():'<div class="breadcrumbs">我的工作台　/　'+pageInfo[s.section][0]+'</div>')+'</div><div class="toolbar">'+action('search',icon('search')+'<span class="sr">搜索</span> <span>搜索</span><kbd>Ctrl K</kbd>','','button')+action('new',icon('plus')+'<span class="sr">新建任务</span> 新建任务','task','primary')+'</div></header>'+body+'</main></div>';
  bindMap(app);
- if($('.entries')){if(oldFocus===draftKey())$('.entries').scrollTop=scroll;$('.entries').dataset.scope=draftKey()}
- const draft=drafts.get(draftKey());
- if(draft&&$('#quick-add'))for(const [k,value] of Object.entries(draft))$('#quick-add').elements[k].value=value;
+ updateCapacity(app);
+ for(const f of app.querySelectorAll('.quick-add')){
+  const list=f.nextElementSibling,key=draftKey(f.id);
+  list.dataset.scope=key;
+  list.scrollTop=offsets.get(key)||0;
+  for(const [k,value] of Object.entries(drafts.get(key)||{}))f.elements[k].value=value;
+ }
 }
-async function navigate(key,push=true){if(!Object.hasOwn(pageInfo,key))key='home';if(key==='home'&&/^\d{4}-/.test(s.focusDay)&&monday(s.focusDay)!==s.week)s.focusDay=s.week===monday()?day():'all';s.section=key;s.kind=groupKinds[key]?.[0]||'task';s.filters={};s.selected.clear();if(push)history.pushState(null,'','#'+key);await show();window.scrollTo(0,0)}
+async function navigate(key,push=true){if(!Object.hasOwn(pageInfo,key))key='home';if(['home','classes'].includes(key)&&/^\d{4}-/.test(s.focusDay)&&monday(s.focusDay)!==s.week)s.focusDay=s.week===monday()?day():'all';s.section=key;s.kind=groupKinds[key]?.[0]||'task';s.filters={};s.selected.clear();if(push)history.pushState(null,'','#'+key);await show();window.scrollTo(0,0)}
 function detail(id){
  const r=byId(id);if(!r)throw Error('找不到这条记录，请刷新。');
  const back=s.records.filter(x=>layout[x.kind].some(k=>fields[k][1]==='refs'&&x[k]?.includes(id)));
@@ -46,9 +51,10 @@ function detail(id){
  (back.length?'<details><summary>引用本条目的记录（'+back.length+'）</summary>'+rows(back)+'</details>':'')+
  '<p class="muted">'+esc('记录 ID '+r.id+' · 版本 '+r.version+' · 最近修改 '+new Date(r.updated).toLocaleDateString('zh-CN'))+'</p><div class="actions entry-actions">'+action('edit','编辑',id,'primary')+(r.kind==='task'&&r.status!=='已完成'?action('done','标为完成',id):'')+action('copy','复制',id,'ghost')+action('archive','归档',id,'ghost')+action('delete','删除',id,'danger')+'</div>');
 }
-function newRecord(kind){
- const r=defaults(kind,['home','plan'].includes(s.section)?s.week:monday());
- if(kind==='task'&&s.section==='home'&&/^\d{4}-/.test(s.focusDay))r.start=s.focusDay;
+function newRecord(kind,course=s.section==='classes'){
+ const r=defaults(kind,['home','classes','plan'].includes(s.section)?s.week:monday());
+ if(course&&kind==='task')r.track='课内';
+ if(kind==='task'&&['home','classes'].includes(s.section)&&/^\d{4}-/.test(s.focusDay))r.start=s.focusDay;
  return r
 }
 function edit(r){s.edit={record:r,revision:s.revision};dialog((byId(r.id)?'编辑':'新建')+kinds[r.kind],editForm(r,s.records))}
@@ -129,12 +135,12 @@ document.addEventListener('submit',async e=>{
   if(note)record.description=[r.description,day()+' '+note].filter(Boolean).join('\n\n');
   await saveOps([{action:'update',id:r.id,record}],show,revision);return
  }
- if(f.id==='quick-add'){
+ if(f.matches('.quick-add')){
   const title=f.elements.title.value.trim();
   if(!title)throw Error('请输入任务名称。');
-  const key=draftKey(),draft=drafts.get(key),expected=Number(f.elements.expected.value);
-  await saveOps([{action:'create',record:{...newRecord('task'),title,...(expected?{expected}:{})}}],()=>{if(drafts.get(key)===draft)drafts.delete(key);return show()});
-  $('#quick-add input')?.focus({preventScroll:true});return
+  const key=draftKey(f.id),draft=drafts.get(key),expected=Number(f.elements.expected.value);
+  await saveOps([{action:'create',record:{...newRecord('task',f.id==='class-add'),title,...(expected?{expected}:{})}}],()=>{if(drafts.get(key)===draft)drafts.delete(key);return show()});
+  $('#'+f.id+' input')?.focus({preventScroll:true});return
  }
  if(f.id==='record-form'){const {record:r,revision}=s.edit;const value=readForm(r,f);await saveOps([byId(r.id)?{action:'update',id:r.id,record:value}:{action:'create',record:{id:r.id,kind:r.kind,...value}}],show,revision);return}
  if(f.id==='bulkform'){const data=new FormData(f),patch=Object.fromEntries([...data].filter(([,v])=>v));if(patch.week)patch.week=monday(patch.week);await displayPreview({revision:s.revision,ops:[...s.selected].map(id=>({action:'update',id,record:patch}))});return}
@@ -164,9 +170,9 @@ document.addEventListener('change',async e=>{try{const t=e.target;
  if(t.id==='theme'){document.documentElement.dataset.theme=t.value;localStorage.setItem('learning-theme',t.value)}
  if(t.id==='jsonfile'&&t.files[0]){if(t.files[0].size>2000000)throw Error('文件超过 2 MB。');$('#importform textarea').value=await t.files[0].text()}
  }catch(err){policyError(err)}});
-document.addEventListener('input',e=>{if(e.target.matches('#quick-add input'))drafts.set(draftKey(),Object.fromEntries(new FormData(e.target.form)));if(e.target.id==='searchbox'){const q=e.target.value.trim().toLowerCase();$('#found').innerHTML=q?rows(s.records.filter(r=>JSON.stringify(r).toLowerCase().includes(q)).slice(0,100),'没有找到匹配记录。'):empty('输入关键词即可查找。')}});
+document.addEventListener('input',e=>{if(e.target.matches('.quick-add input'))drafts.set(draftKey(e.target.form.id),Object.fromEntries(new FormData(e.target.form)));if(e.target.id==='searchbox'){const q=e.target.value.trim().toLowerCase();$('#found').innerHTML=q?rows(s.records.filter(r=>JSON.stringify(r).toLowerCase().includes(q)).slice(0,100),'没有找到匹配记录。'):empty('输入关键词即可查找。')}});
 document.addEventListener('keydown',e=>{if(authenticated&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search()}if(e.key==='Escape')$('.shell')?.classList.remove('menu-open')});
 window.addEventListener('popstate',()=>{if(authenticated)navigate(location.hash.slice(1),false).catch(policyError)});
 window.addEventListener('session-ended',lock);
-document.addEventListener('visibilitychange',async()=>{if(authenticated&&!document.hidden&&!$('#dialog').open&&!drafts.has(draftKey())){try{await refresh();await show()}catch(err){policyError(err)}}});
+document.addEventListener('visibilitychange',async()=>{if(authenticated&&!document.hidden&&!$('#dialog').open){try{await refresh();await show()}catch(err){policyError(err)}}});
 boot().catch(e=>{app.innerHTML='<main id="main" class="logincard"><h1>暂时无法打开工作台</h1><p>'+esc(e.message)+'</p><a href="/">重新加载</a></main>'});

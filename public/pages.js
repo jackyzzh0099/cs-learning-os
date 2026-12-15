@@ -11,7 +11,7 @@ function selectFilter(key,label,entries){
  return '<label class="field">'+label+'<select data-filter="'+key+'"><option value="">全部</option>'+entries.map(([id,t])=>'<option value="'+esc(id)+'"'+(s.filters[key]===id?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
 }
 function filterHTML(){return '<details><summary>筛选记录</summary><div class="filtergrid">'+
- ['status','priority','track'].map((k,i)=>selectFilter(k,['状态','优先级','主支线'][i],(i===0?states:i===1?['高','中','低']:['主线','支线']).map(x=>[x,x]))).join('')+
+ ['status','priority','track'].map((k,i)=>selectFilter(k,['状态','优先级','类别'][i],(i===0?states:i===1?['高','中','低']:['主线','支线','课内']).map(x=>[x,x]))).join('')+
  ['routes','projects','concepts','goals'].map((k,i)=>selectFilter(k,['路线','项目','知识点','目标'][i],of(['route','project','concept','goal'][i]).map(r=>[r.id,r.title]))).join('')+
  ['from','to'].map((key,i)=>'<label class="field">'+(i?'截止至':'起始于')+'<input type="date" data-filter="'+key+'" value="'+esc(s.filters[key])+'"></label>').join('')+'</div>'+action('filters-clear','清除筛选','','ghost')+'</details>'}
 function filtered(items){return items.filter(r=>Object.entries(s.filters).every(([key,v])=>{if(!v)return true;const date=r.date||r.start||r.due||r.week||r.updated.slice(0,10);return key==='from'?date>=v:key==='to'?date<=v:Array.isArray(r[key])?r[key].includes(v):r[key]===v}))}
@@ -39,4 +39,4 @@ function stats(){
  return title('Activity','学习统计','任务实际分钟与独立学习时长相加。一次学习选择一种方式登记。')+
  '<div class="grid3">'+metric('累计分钟',t.minutes)+metric('已完成 / 全部任务',t.done+' / '+t.tasks)+metric('笔记、资源与测试',t.assets)+'</div><div class="grid2">'+section('近八周任务完成情况',hist)+section('各路线学习投入',of('route').map(r=>list(r.title,tally(s.records.filter(x=>x.routes?.includes(r.id))).minutes+' 分钟')).join('')+'<p class="muted">跨路线记录会计入每条关联路线。</p>')+section('项目与里程碑',of('project').map(p=>{const m=of('milestone').filter(r=>r.projects?.includes(p.id));return list(p.title,m.length?m.filter(r=>r.status==='已完成').length+'/'+m.length+' 个里程碑':p.status)}).join(''))+section('阅读进度',of('route').map(p=>{const a=of('chapter').filter(r=>r.routes?.includes(p.id));return a.length?list(p.title,a.filter(r=>r.status==='已完成').length+'/'+a.length+' 个章、节条目'):''}).join(''))+'</div>';
 }
-export function businessPage(){return s.section==='home'?home():s.section==='plan'?plan():s.section==='stats'?stats():catalog()}
+export function businessPage(){return ['home','classes'].includes(s.section)?home():s.section==='plan'?plan():s.section==='stats'?stats():catalog()}

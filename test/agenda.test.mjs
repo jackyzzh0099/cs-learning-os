@@ -1,5 +1,5 @@
 import {state} from '../public/client.js';
-import {home} from '../public/agenda.js';
+import {home,capacity} from '../public/agenda.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {schedule,statusControl} from '../public/agenda.js';
@@ -79,4 +79,14 @@ test('modular tiles fill the grid with integer spans and no overlaps',()=>{
    });
   }
  }
+});
+
+test('capacity combines school and OS across Shanghai midnight, including paused tasks',()=>{
+ const start='2026-02-01', t={kind:'task',start,expected:30,status:'暂停'};
+ const arr=[t,{...t,track:'课内'},{...t,status:'已完成'},{...t,status:'已归档'}];
+ const now=new Date(start+'T22:00:00+08:00');
+ assert.equal(capacity(arr,now).ratio,.5);
+ assert.deepEqual(capacity(arr,now).color,[91,155,240]);
+ assert.equal(capacity(arr,new Date(start+'T23:30:00+08:00')).ratio,2);
+ assert.equal(capacity(arr,new Date('2026-02-02T00:00:00+08:00')).needed,0);
 });

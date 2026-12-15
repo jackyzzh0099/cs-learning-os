@@ -4,7 +4,7 @@ export const states=['未开始','进行中','已完成','暂停','待复习','�
 export const mastery=['未学习','正在学习','初步理解','能够解释','能够应用','熟练掌握','需要复习'];
 const any=Object.keys(kinds);
 export const fields={
- description:['说明 / Markdown','text'], status:['状态',states], priority:['优先级',['高','中','低']], track:['类别',['主线','支线']], week:['所属周（周一）','monday'],start:['开始日期','date'],due:['截止日期','date'],expected:['预计分钟','number'],actual:['实际分钟','number'],order:['排序值','number'],next:['下一步行动','text'],url:['代码或资料链接','url'],stage:['阶段 / 版本','line'],stack:['技术栈','line'],features:['功能与成果','text'],issues:['难点 / 已知问题','text'],review:['总结 / 复盘','text'],evidence:['学习证据 / 测试结果','text'],level:['掌握程度',mastery],lastReview:['最近复习','date'],scope:['目标周期',['长期','学期','月度','周度']],date:['记录日期','date'],
+ description:['说明 / Markdown','text'], status:['状态',states], priority:['优先级',['高','中','低']], track:['类别',['主线','支线','课内']], week:['所属周（周一）','monday'],start:['开始日期','date'],due:['截止日期','date'],expected:['预计分钟','number'],actual:['实际分钟','number'],order:['排序值','number'],next:['下一步行动','text'],url:['代码或资料链接','url'],stage:['阶段 / 版本','line'],stack:['技术栈','line'],features:['功能与成果','text'],issues:['难点 / 已知问题','text'],review:['总结 / 复盘','text'],evidence:['学习证据 / 测试结果','text'],level:['掌握程度',mastery],lastReview:['最近复习','date'],scope:['目标周期',['长期','学期','月度','周度']],date:['记录日期','date'],
  routes:['关联路线','refs',['route']],projects:['关联项目','refs',['project']],concepts:['关联知识点','refs',['concept']],chapters:['关联章节','refs',['chapter']],goals:['关联目标','refs',['goal']],abilities:['成长能力','refs',['ability']],requires:['前置记录','refs',any],links:['相关记录 / 学习证据','refs',any]};
 const common=['description','status','order'];
 export const layout=Object.fromEntries(Object.entries({

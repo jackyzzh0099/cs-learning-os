@@ -80,9 +80,9 @@ body {
 .views {gap:.1rem;background:var(--subtle);padding:3px;border-radius:1.25rem}
 .views button {font-size:.81rem;color:var(--muted);padding:.35rem .8rem;min-height:2.1rem;border-radius:1.2rem}
 .views button[aria-pressed=true],.views button:hover {background:var(--raised);color:var(--accent);box-shadow:var(--panel-shadow)}
-#quick-add {display:flex;gap:.5rem;margin:1rem 0 .3rem}
-#quick-add input {min-width:0;flex:1;background:color-mix(in srgb,var(--raised) 68%,transparent);border-radius:.9rem;padding:.65rem 1rem}
-#quick-add button {width:46px;border-radius:.9rem}
+.quick-add {display:flex;gap:.5rem;margin:1rem 0 .3rem}
+.quick-add input {min-width:0;flex:1;background:color-mix(in srgb,var(--raised) 68%,transparent);border-radius:.9rem;padding:.65rem 1rem}
+.quick-add button {width:46px;border-radius:.9rem}
 .todo {display:grid;grid-template-columns:2.75rem minmax(0,1fr) auto;align-items:center;padding:.65rem 0;margin-left:-.56rem;gap:.2rem}
 .todo+.todo {border-top:1px solid var(--line)}
 .tick,.taskname,.weekgoal {border:none;padding:0;background:none;box-shadow:none}

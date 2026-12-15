@@ -131,10 +131,14 @@ export function modular(weights,width,height){
   return boxes.sort((a,b)=>Math.round((b.w*b.h-a.w*a.h)/(unitW*unitH)));
 }
 
-let observer;
-let precise=false;
-export function bindMap(root) {
-  observer?.disconnect();
+const observers=[],modes=new Map();
+export function bindMap(app){
+  for(const observer of observers.splice(0))observer.disconnect();
+  app.querySelectorAll('.workspace').forEach(bindPanel);
+}
+function bindPanel(root){
+  const key=root.classList.contains('course')?'course':'os';
+  let precise=modes.get(key)||false;
   const map=root.querySelector('.treemap');
   if(!map)return;
   const blocks=[...map.children];
@@ -151,13 +155,13 @@ export function bindMap(root) {
     root.querySelector('.scale-note').textContent=precise?'面积按预计分钟分配。':'格子大小近似表示用时，分钟数以标注为准。';
   }
   for(const el of controls)el.onclick=()=>{
-    precise=el.dataset.layout==='exact';
+    precise=el.dataset.layout==='exact';modes.set(key,precise);
     sync();
     draw(map.clientWidth,map.clientHeight);
   };
   sync();
-  observer=new ResizeObserver(([{contentRect:{width,height}}])=>draw(width,height));
-  observer.observe(map);
+  const observer=new ResizeObserver(([{contentRect:{width,height}}])=>draw(width,height));
+  observers.push(observer);observer.observe(map);
   for(const tile of blocks)tile.onpointermove=e=>{
     if(e.pointerType!=='mouse')return;
     const r=tile.getBoundingClientRect();

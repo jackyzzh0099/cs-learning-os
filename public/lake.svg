@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 390" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="sky" x2="0.12" y2="1">
+   <stop stop-color="#94b9d6"/><stop offset=".45" stop-color="#e6e6e1"/><stop offset=".68" stop-color="#f7ccb2"/><stop offset="1" stop-color="#b3c5d1"/>
+  </linearGradient>
+  <radialGradient id="glow"><stop stop-color="#ffcf99"/><stop offset="1" stop-color="#fce1c7" stop-opacity="0"/></radialGradient>
+  <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#e4d4c5"/><stop offset="1" stop-color="#658eb3"/></linearGradient>
+  <filter id="grain"><feTurbulence baseFrequency=".55" numOctaves="3" stitchTiles="stitch"/></filter>
+ </defs>
+ <rect width="1440" height="390" fill="url(#sky)"/>
+ <ellipse cx="991" cy="145" rx="470" ry="204" fill="url(#glow)"/>
+ <path d="M0 95 Q330 65 665 112 T1220 83 Q923 116 650 94 T0 95" fill="#fff" opacity=".29"/>
+ <circle cx="990" cy="124" r="48" fill="#fff1cf"/>
+ <path fill="#acb8c6" d="M0 141L179 164 270 121 321 139 381 126 480 161 528 160 579 184 682 153 732 164 802 138 819 143 865 117 899 145 927 142 992 170 1051 153 1092 121 1149 118 1184 97 1290 140 1440 80V274H0Z"/>
+ <path fill="#889fb5" d="M0 88L195 148 254 140 318 161 411 171 485 196 549 188 637 216 795 175 845 172 948 198 1074 163 1113 168 1189 131 1220 134 1294 105 1348 121 1440 90V267H0Z"/>
+ <path fill="#577b9b" d="M0 155L173 163 308 200 395 201 505 220 644 237 801 222 880 229 1023 215 1230 167 1297 162 1440 127V279H0Z"/>
+ <path fill="url(#lake)" d="M0 250H1440V390H0Z"/>
+ <path fill="#ffe6c5" opacity=".72" d="M917 251h149l-96 5 69 4-144 4 111 3-46 4 135 4-181 5 105 2-96 9 58-1 71 6-88 2 24 9-170-1 140-13-96-5 93-12-79-6 102-10Z"/>
+ <path fill="#385b7e" d="M0 198Q162 184 358 242L666 268 0 276ZM1440 168L1394 187 1337 192 1190 246 1068 262 1440 261Z"/>
+ <path fill="#254866" d="M0 236L190 276 320 300 515 314 0 325ZM1440 230L1332 268 1173 295 1015 317 1440 330Z"/>
+ <path stroke="#415c74" stroke-width="2" fill="none" d="M733 86q9-1 15 6 4-9 15-11m21-16q6-1 11 4 3-6 9-8m-122 50q7-2 11 3 4-7 10-7"/>
+ <rect width="100%" height="100%" filter="url(#grain)" opacity=".095"/>
+</svg>

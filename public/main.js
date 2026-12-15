@@ -3,15 +3,17 @@ import {state as s,api,refresh,of,byId,pageInfo,groupKinds,salt,proof} from './c
 import {$,esc,icon,action,empty,options,art,defaults,id as uuid,rows,row,pill,dialog,close,notify,form as editForm,readForm,markdown} from './ui.js';
 import {businessPage} from './pages.js';
 import {settingsPage,managePage,adminAction,adminSubmit,saveOps,displayPreview} from './admin.js';
+const drafts=new Map();
+const draftKey=()=>s.week+'/'+s.focusDay;
 const app=$('#app');let authenticated=false,setupKey=new URLSearchParams(location.hash.slice(1)).get('setup')||'';
 if(setupKey)history.replaceState(null,'',location.pathname);
 $('.skiplink').addEventListener('click',e=>{const main=$('#main');if(main){e.preventDefault();main.tabIndex=-1;main.focus()}});
 const brand='<div class="brand"><span class="brandmark">'+icon('stack')+'</span><div class="brandname">栈间<small>CS Learning OS</small></div></div>';
 const navIcon=k=>k==='stats'?'abilities':k;
 function lock(){
- authenticated=false;s.records=[];s.history=[];s.security=null;s.selected.clear();s.edit=null;if($('#dialog').open)close();
+ drafts.clear();authenticated=false;s.records=[];s.history=[];s.security=null;s.selected.clear();s.edit=null;if($('#dialog').open)close();
  const setup=!s.initialized;
- app.innerHTML='<main class="loginwrap" id="main"><section class="loginart">'+brand+'<div><div class="eyebrow">SYSTEMS NOTEBOOK</div><h1>计算机系统<br>学习工作台</h1><p>从一个知识点，回到它的章节、实验与工程记录。</p></div>'+art()+'</section><section class="logincard"><div class="eyebrow">PERSONAL WORKSPACE</div><h2>'+(setup?'建立你的工作台':'欢迎回来')+'</h2><p class="muted">'+(setup?'设置一个只有你知道的管理员密码，开始记录学习进度。':'输入管理员密码，继续上次的学习。')+'</p><form id="authform">'+(setup&&!setupKey?'<label class="field">初始化密钥<input name="key" type="password" required autocomplete="off"></label>':'')+'<label class="field">管理员密码<input type="password" name="pass" autocomplete="'+(setup?'new-password':'current-password')+'" '+(setup?'minlength="12" maxlength="300" placeholder="至少 12 个字符"':'')+' required></label>'+(setup?'<label class="field">再次输入密码<input type="password" name="repeat" required autocomplete="new-password"></label>':'')+'<p class="auth-error notice-error" role="alert"></p><button class="primary">'+(setup?'创建并进入':'进入工作台')+'</button></form><p class="muted">'+(setup?'本地双击启动脚本会自动填入初始化密钥。':'此浏览器最多保持登录 90 天，可在设置中随时撤销。')+'</p></section></main>';
+ app.innerHTML='<main class="loginwrap" id="main"><section class="loginart">'+brand+'<div><div class="eyebrow">STACK SPACE</div><h1>这一周，<br>从今天开始。</h1><p>安排每日任务，记录学习进度。</p></div>'+'</section><section class="logincard"><div class="eyebrow">PERSONAL WORKSPACE</div><h2>'+(setup?'建立你的工作台':'欢迎回来')+'</h2><p class="muted">'+(setup?'设置一个只有你知道的管理员密码，开始记录学习进度。':'输入管理员密码，继续上次的学习。')+'</p><form id="authform">'+(setup&&!setupKey?'<label class="field">初始化密钥<input name="key" type="password" required autocomplete="off"></label>':'')+'<label class="field">管理员密码<input type="password" name="pass" autocomplete="'+(setup?'new-password':'current-password')+'" '+(setup?'minlength="12" maxlength="300" placeholder="至少 12 个字符"':'')+' required></label>'+(setup?'<label class="field">再次输入密码<input type="password" name="repeat" required autocomplete="new-password"></label>':'')+'<p class="auth-error notice-error" role="alert"></p><button class="primary">'+(setup?'创建并进入':'进入工作台')+'</button></form><p class="muted">'+(setup?'本地双击启动脚本会自动填入初始化密钥。':'此浏览器最多保持登录 90 天，可在设置中随时撤销。')+'</p></section></main>';
 }
 async function boot(){const conf=await api('bootstrap');Object.assign(s,conf);
  if(conf.initialized){try{await refresh();authenticated=true;await navigate(location.hash.slice(1)||'home',false);return}catch(e){if(!/登录|令牌/.test(e.message))throw e}}
@@ -22,9 +24,10 @@ async function show(){
  if(!authenticated)return;
  if(['settings','manage'].includes(s.section))s.security=await api('security');
  const body=s.section==='manage'?managePage():s.section==='settings'?settingsPage():businessPage();
- app.innerHTML='<div class="shell"><aside class="sidebar" aria-label="侧栏">'+brand+'<nav>'+nav()+'</nav></aside><button class="scrim" data-a="menu" aria-label="关闭导航"></button><main class="main" id="main"><header class="topbar"><div class="lnav"><button class="mobilemenu iconbtn" data-a="menu" aria-label="展开导航">'+icon('menu')+'</button><div class="breadcrumbs">我的工作台　/　'+pageInfo[s.section][0]+'</div></div><div class="toolbar">'+action('search',icon('search')+' <span>搜索</span><kbd>Ctrl K</kbd>','','button')+action('new',icon('plus')+' 任务','task','button')+'</div></header>'+body+'</main></div>';
+ app.innerHTML='<div class="shell"><aside class="sidebar" aria-label="侧栏">'+brand+'<nav>'+nav()+'</nav></aside><button class="scrim" data-a="menu" aria-label="关闭导航"></button><main class="main" id="main"><header class="topbar"><div class="lnav"><button class="mobilemenu iconbtn" data-a="menu" aria-label="展开导航">'+icon('menu')+'</button><div class="breadcrumbs">我的工作台　/　'+pageInfo[s.section][0]+'</div></div><div class="toolbar">'+action('search',icon('search')+' <span>搜索</span><kbd>Ctrl K</kbd>','','button')+action('new',icon('plus')+' 新建任务','task','primary')+'</div></header>'+body+'</main></div>';
+ const field=$('#quick-add input');if(field)field.value=drafts.get(draftKey())||'';
 }
-async function navigate(key,push=true){if(!Object.hasOwn(pageInfo,key))key='home';s.section=key;s.kind=groupKinds[key]?.[0]||'task';s.filters={};s.selected.clear();if(push)history.pushState(null,'','#'+key);await show();window.scrollTo(0,0)}
+async function navigate(key,push=true){if(!Object.hasOwn(pageInfo,key))key='home';if(key==='home'&&/^\d{4}-/.test(s.focusDay)&&monday(s.focusDay)!==s.week)s.focusDay=s.week===monday()?day():'all';s.section=key;s.kind=groupKinds[key]?.[0]||'task';s.filters={};s.selected.clear();if(push)history.pushState(null,'','#'+key);await show();window.scrollTo(0,0)}
 function detail(id){
  const r=byId(id);if(!r)throw Error('找不到这条记录，请刷新。');
  const back=s.records.filter(x=>layout[x.kind].some(k=>fields[k][1]==='refs'&&x[k]?.includes(id)));
@@ -35,6 +38,11 @@ function detail(id){
  dialog(r.title,'<p>'+pill(kinds[r.kind])+pill(r.status)+'</p><div class="bodycopy">'+markdown(r.description||'')+'</div><dl class="metadata">'+values+'</dl>'+
  (back.length?'<details><summary>引用本条目的记录（'+back.length+'）</summary>'+rows(back)+'</details>':'')+
  '<p class="muted">'+esc('记录 ID '+r.id+' · 版本 '+r.version+' · 最近修改 '+new Date(r.updated).toLocaleDateString('zh-CN'))+'</p><div class="actions entry-actions">'+action('edit','编辑',id,'primary')+(r.kind==='task'&&r.status!=='已完成'?action('done','标为完成',id):'')+action('copy','复制',id,'ghost')+action('archive','归档',id,'ghost')+action('delete','删除',id,'danger')+'</div>');
+}
+function newRecord(kind){
+ const r=defaults(kind,['home','plan'].includes(s.section)?s.week:monday());
+ if(kind==='task'&&s.section==='home'&&/^\d{4}-/.test(s.focusDay))r.start=s.focusDay;
+ return r
 }
 function edit(r){s.edit={record:r,revision:s.revision};dialog((byId(r.id)?'编辑':'新建')+kinds[r.kind],editForm(r,s.records))}
 function search(){dialog('搜索整个工作台','<label class="field">章节、任务、项目或笔记<input id="searchbox" type="search" autocomplete="off" placeholder="例如：章节标题、项目名称、待复习"></label><div class="searchresults" id="found"></div>');$('#searchbox').focus();$('#found').innerHTML=empty('输入关键词即可查找。')}
@@ -49,7 +57,18 @@ async function onAction(a,id,el){
  if(a==='menu'){const open=$('.shell').classList.toggle('menu-open');$('.mobilemenu')?.setAttribute('aria-expanded',String(open));return}
  if(a==='search'){search();return}
  if(a==='view'){detail(id);return}
- if(a==='new'){edit(defaults(id,s.section==='plan'?s.week:monday()));return}
+ if(a==='pick-day'){s.focusDay=id;await show();return}
+ if(a==='move-week'||a==='now'){
+  s.week=a==='now'?monday():shift(s.week,Number(id));
+  if(a==='now')s.focusDay=day();
+  else if(/^\d{4}-/.test(s.focusDay))s.focusDay=shift(s.focusDay,Number(id));
+  s.selected.clear();await show();return
+ }
+ if(a==='toggle-task'){
+  const status=byId(id).status==='已完成'?'进行中':'已完成';
+  await saveOps([{action:'update',id,record:{status}}],show);return
+ }
+ if(a==='new'){edit(newRecord(id));return}
  if(a==='edit'){edit(byId(id));return}
  if(a==='copy'){const {version,created,updated,completed,...r}=byId(id);edit({...r,id:uuid(),title:r.title+'（副本）'});return}
  if(a==='done'||a==='archive'){await saveOps([{action:'update',id,record:{status:a==='done'?'已完成':'已归档'}}],show);return}
@@ -79,21 +98,44 @@ document.addEventListener('submit',async e=>{
   if(setup){await api('setup',{setupKey:setupKey||data.get('key'),salt:ns,proof:v});s.initialized=true;s.salt=ns;setupKey=''}
   await api('login',{proof:v});await refresh();authenticated=true;await navigate('home');return;
  }
+ if(f.id==='quick-add'){
+  const title=f.elements.title.value.trim();
+  if(!title)throw Error('请输入任务名称。');
+  const key=draftKey();
+  await saveOps([{action:'create',record:{...newRecord('task'),title}}],()=>{if(drafts.get(key)?.trim()===title)drafts.delete(key);return show()});
+  $('#quick-add input')?.focus({preventScroll:true});return
+ }
  if(f.id==='record-form'){const {record:r,revision}=s.edit;const value=readForm(r,f);await saveOps([byId(r.id)?{action:'update',id:r.id,record:value}:{action:'create',record:{id:r.id,kind:r.kind,...value}}],show,revision);return}
  if(f.id==='bulkform'){const data=new FormData(f),patch=Object.fromEntries([...data].filter(([,v])=>v));if(patch.week)patch.week=monday(patch.week);await displayPreview({revision:s.revision,ops:[...s.selected].map(id=>({action:'update',id,record:patch}))});return}
  await adminSubmit(f,show);
  }catch(err){policyError(err)}finally{if(button)button.disabled=false}
 });
 document.addEventListener('change',async e=>{try{const t=e.target;
+ if(t.matches('[data-slot]')&&t.value){
+  const id=t.dataset.slot;
+  t.disabled=true;
+  try {await saveOps([{action:'update',id,record:{start:t.value}}],show)}
+  catch(err){t.value='';throw err}
+  finally{t.disabled=false}
+  return
+ }
+ if(t.matches('[data-status]')){
+  const id=t.dataset.status, previous=byId(id).status;
+  t.disabled=true;
+  try {await saveOps([{action:'update',id,record:{status:t.value}}],show)}
+  catch(err){t.value=previous;throw err}
+  finally{t.disabled=false}
+  return
+ }
  if(t.matches('[data-filter]')){s.filters[t.dataset.filter]=t.value;await show();$('details:has([data-filter])')?.setAttribute('open','')}
  if(t.matches('[data-select]')){t.checked?s.selected.add(t.dataset.select):s.selected.delete(t.dataset.select);for(const b of document.querySelectorAll('[data-a="bulk"]'))b.textContent='批量调整（'+s.selected.size+'）'}
  if(t.matches('[data-weekpicker]')&&t.value){s.week=monday(t.value);s.selected.clear();await show()}
  if(t.id==='theme'){document.documentElement.dataset.theme=t.value;localStorage.setItem('learning-theme',t.value)}
  if(t.id==='jsonfile'&&t.files[0]){if(t.files[0].size>2000000)throw Error('文件超过 2 MB。');$('#importform textarea').value=await t.files[0].text()}
  }catch(err){policyError(err)}});
-document.addEventListener('input',e=>{if(e.target.id==='searchbox'){const q=e.target.value.trim().toLowerCase();$('#found').innerHTML=q?rows(s.records.filter(r=>JSON.stringify(r).toLowerCase().includes(q)).slice(0,100),'没有找到匹配记录。'):empty('输入关键词即可查找。')}});
+document.addEventListener('input',e=>{if(e.target.matches('#quick-add input'))drafts.set(draftKey(),e.target.value);if(e.target.id==='searchbox'){const q=e.target.value.trim().toLowerCase();$('#found').innerHTML=q?rows(s.records.filter(r=>JSON.stringify(r).toLowerCase().includes(q)).slice(0,100),'没有找到匹配记录。'):empty('输入关键词即可查找。')}});
 document.addEventListener('keydown',e=>{if(authenticated&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search()}if(e.key==='Escape')$('.shell')?.classList.remove('menu-open')});
 window.addEventListener('popstate',()=>{if(authenticated)navigate(location.hash.slice(1),false).catch(policyError)});
 window.addEventListener('session-ended',lock);
-document.addEventListener('visibilitychange',async()=>{if(authenticated&&!document.hidden&&!$('#dialog').open){try{await refresh();await show()}catch(err){policyError(err)}}});
+document.addEventListener('visibilitychange',async()=>{if(authenticated&&!document.hidden&&!$('#dialog').open&&!$('#quick-add input')?.value){try{await refresh();await show()}catch(err){policyError(err)}}});
 boot().catch(e=>{app.innerHTML='<main id="main" class="logincard"><h1>暂时无法打开工作台</h1><p>'+esc(e.message)+'</p><a href="/">重新加载</a></main>'});

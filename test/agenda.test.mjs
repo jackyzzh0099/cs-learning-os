@@ -51,3 +51,15 @@ test('home renders estimated and unscheduled tasks without fake time',()=>{
   assert.match(home(),/data-slot="b"/);
  } finally {Object.assign(state,backup)}
 });
+
+test('each weekly row spans the entire plot with a shared baseline',()=>{
+ const weights=[80,60,50,50,45,40,35,30,25,25,25,20,20,15,10,10];
+ for(const [width,height] of [[735,480],[350,544],[610,464]]){
+  const boxes=partition(weights,width,height);
+  for(const y of new Set(boxes.map(b=>b.y))){
+   const row=boxes.filter(b=>b.y===y);
+   assert.ok(row.every(b=>b.h===row[0].h));
+   assert.ok(Math.abs(row.reduce((s,b)=>s+b.w,0)-width)<1e-7);
+  }
+ }
+});

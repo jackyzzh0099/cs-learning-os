@@ -14,7 +14,7 @@ export async function proof(password,saltValue){
 export async function refresh(){Object.assign(state,await api('state'));state.history=(await api('history')).entries}
 export const byId=id=>state.records.find(r=>r.id===id);
 export const of=k=>state.records.filter(r=>r.kind===k).sort((a,b)=>(a.order??9999)-(b.order??9999)||a.title.localeCompare(b.title,'zh-CN',{numeric:true}));
-export const pageInfo={home:['任务日历','Workspace'],plan:['学习计划','Weekly planner'],routes:['学习路线','Curriculum'],projects:['工程项目','Project notebook'],goals:['竞赛与目标','Objectives'],abilities:['能力成长','Evidence'],assets:['学习资产','Library'],stats:['学习统计','Activity'],manage:['AI 管理','Agent access'],settings:['系统设置','Preferences']};
+export const pageInfo={home:['任务安排','Workspace'],plan:['学习计划','Weekly planner'],routes:['学习路线','Curriculum'],projects:['工程项目','Project notebook'],goals:['竞赛与目标','Objectives'],abilities:['能力成长','Evidence'],assets:['学习资产','Library'],stats:['学习统计','Activity'],manage:['AI 管理','Agent access'],settings:['系统设置','Preferences']};
 export const groupKinds={plan:['task','week','time'],routes:['route','chapter','concept'],projects:['project','milestone','test'],goals:['goal','milestone'],abilities:['ability'],assets:['note','resource','test']};
 export const inWeek=(r,w=state.week)=>r.week===w||(r.date&&monday(r.date)===w);
 export function tasksInWeek(w=monday()){return of('task').filter(r=>inWeek(r,w))}

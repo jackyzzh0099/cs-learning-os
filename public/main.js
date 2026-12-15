@@ -1,3 +1,5 @@
+import {weekHeader} from './agenda.js';
+import {bindMap} from './treemap.js';
 import {day,monday,shift,states,kinds,layout,fields} from './model.js';
 import {state as s,api,refresh,of,byId,pageInfo,groupKinds,salt,proof} from './client.js';
 import {$,esc,icon,action,empty,options,art,defaults,id as uuid,rows,row,pill,dialog,close,notify,form as editForm,readForm,markdown} from './ui.js';
@@ -23,9 +25,14 @@ function nav(){return [['学习空间',['home','plan','routes','projects']],['�
 async function show(){
  if(!authenticated)return;
  if(['settings','manage'].includes(s.section))s.security=await api('security');
+ const scroll=$('.entries')?.scrollTop||0;
+ const oldFocus=$('.entries')?.dataset.scope;
  const body=s.section==='manage'?managePage():s.section==='settings'?settingsPage():businessPage();
- app.innerHTML='<div class="shell"><aside class="sidebar" aria-label="侧栏">'+brand+'<nav>'+nav()+'</nav></aside><button class="scrim" data-a="menu" aria-label="关闭导航"></button><main class="main" id="main"><header class="topbar"><div class="lnav"><button class="mobilemenu iconbtn" data-a="menu" aria-label="展开导航">'+icon('menu')+'</button><div class="breadcrumbs">我的工作台　/　'+pageInfo[s.section][0]+'</div></div><div class="toolbar">'+action('search',icon('search')+' <span>搜索</span><kbd>Ctrl K</kbd>','','button')+action('new',icon('plus')+' 新建任务','task','primary')+'</div></header>'+body+'</main></div>';
- const field=$('#quick-add input');if(field)field.value=drafts.get(draftKey())||'';
+ app.innerHTML='<div class="shell '+(s.section==='home'?'studio':'')+'"><aside class="sidebar" aria-label="侧栏">'+brand+'<nav>'+nav()+'</nav></aside><button class="scrim" data-a="menu" aria-label="关闭导航"></button><main class="main" id="main"><header class="topbar"><div class="lnav"><button class="mobilemenu iconbtn" data-a="menu" aria-label="展开导航">'+icon('menu')+'</button>'+(s.section==='home'?weekHeader():'<div class="breadcrumbs">我的工作台　/　'+pageInfo[s.section][0]+'</div>')+'</div><div class="toolbar">'+action('search',icon('search')+'<span class="sr">搜索</span> <span>搜索</span><kbd>Ctrl K</kbd>','','button')+action('new',icon('plus')+'<span class="sr">新建任务</span> 新建任务','task','primary')+'</div></header>'+body+'</main></div>';
+ bindMap(app);
+ if($('.entries')){if(oldFocus===draftKey())$('.entries').scrollTop=scroll;$('.entries').dataset.scope=draftKey()}
+ const draft=drafts.get(draftKey());
+ if(draft&&$('#quick-add'))for(const [k,value] of Object.entries(draft))$('#quick-add').elements[k].value=value;
 }
 async function navigate(key,push=true){if(!Object.hasOwn(pageInfo,key))key='home';if(key==='home'&&/^\d{4}-/.test(s.focusDay)&&monday(s.focusDay)!==s.week)s.focusDay=s.week===monday()?day():'all';s.section=key;s.kind=groupKinds[key]?.[0]||'task';s.filters={};s.selected.clear();if(push)history.pushState(null,'','#'+key);await show();window.scrollTo(0,0)}
 function detail(id){
@@ -64,6 +71,20 @@ async function onAction(a,id,el){
   else if(/^\d{4}-/.test(s.focusDay))s.focusDay=shift(s.focusDay,Number(id));
   s.selected.clear();await show();return
  }
+ if(a==='log-task'){
+  const r=byId(id);
+  s.edit={record:r,revision:s.revision};
+  dialog(r.title,'<form id="tasklog"><div class="formgrid">'+
+   '<label class="field">状态<select name="status">'+options(states.filter(x=>x!=='已归档'),r.status)+'</select></label>'+
+   '<label class="field">优先级<select name="priority">'+options([['','未指定'],'高','中','低'],r.priority||'')+'</select></label>'+
+   '<label class="field">预计总分钟<input type="number" min="0" max="10000000" name="expected" value="'+(r.expected??'')+'"></label>'+
+   '<label class="field">本次增加分钟（已记 '+(r.actual||0)+'）<input autofocus type="number" name="extra" min="0" max="10000000" placeholder="0"></label>'+
+   '<label class="field wide">追加备注<textarea name="note" rows="2" placeholder="这次做到哪里了？"></textarea></label></div>'+
+   '<div class="actions"><button type="submit" class="primary">保存</button><button type="submit" name="finish" value="yes">保存并完成</button>'+
+   action('view','详情',id,'ghost')+'</div></form>');
+  return
+ }
+ if(a==='begin'){await saveOps([{action:'update',id,record:{status:'进行中'}}],show);return}
  if(a==='toggle-task'){
   const status=byId(id).status==='已完成'?'进行中':'已完成';
   await saveOps([{action:'update',id,record:{status}}],show);return
@@ -98,11 +119,21 @@ document.addEventListener('submit',async e=>{
   if(setup){await api('setup',{setupKey:setupKey||data.get('key'),salt:ns,proof:v});s.initialized=true;s.salt=ns;setupKey=''}
   await api('login',{proof:v});await refresh();authenticated=true;await navigate('home');return;
  }
+ if(f.id==='tasklog'){
+  const {record:r,revision}=s.edit, data=new FormData(f);
+  const record={status:button?.name==='finish'?'已完成':data.get('status')};
+  if(data.get('expected')!==String(r.expected??''))record.expected=data.get('expected')===''?null:Number(data.get('expected'));
+  if(data.get('priority')!==(r.priority||''))record.priority=data.get('priority')||null;
+  if(Number(data.get('extra')))record.actual=(r.actual||0)+Number(data.get('extra'));
+  const note=data.get('note').trim();
+  if(note)record.description=[r.description,day()+' '+note].filter(Boolean).join('\n\n');
+  await saveOps([{action:'update',id:r.id,record}],show,revision);return
+ }
  if(f.id==='quick-add'){
   const title=f.elements.title.value.trim();
   if(!title)throw Error('请输入任务名称。');
-  const key=draftKey();
-  await saveOps([{action:'create',record:{...newRecord('task'),title}}],()=>{if(drafts.get(key)?.trim()===title)drafts.delete(key);return show()});
+  const key=draftKey(),draft=drafts.get(key),expected=Number(f.elements.expected.value);
+  await saveOps([{action:'create',record:{...newRecord('task'),title,...(expected?{expected}:{})}}],()=>{if(drafts.get(key)===draft)drafts.delete(key);return show()});
   $('#quick-add input')?.focus({preventScroll:true});return
  }
  if(f.id==='record-form'){const {record:r,revision}=s.edit;const value=readForm(r,f);await saveOps([byId(r.id)?{action:'update',id:r.id,record:value}:{action:'create',record:{id:r.id,kind:r.kind,...value}}],show,revision);return}
@@ -133,9 +164,9 @@ document.addEventListener('change',async e=>{try{const t=e.target;
  if(t.id==='theme'){document.documentElement.dataset.theme=t.value;localStorage.setItem('learning-theme',t.value)}
  if(t.id==='jsonfile'&&t.files[0]){if(t.files[0].size>2000000)throw Error('文件超过 2 MB。');$('#importform textarea').value=await t.files[0].text()}
  }catch(err){policyError(err)}});
-document.addEventListener('input',e=>{if(e.target.matches('#quick-add input'))drafts.set(draftKey(),e.target.value);if(e.target.id==='searchbox'){const q=e.target.value.trim().toLowerCase();$('#found').innerHTML=q?rows(s.records.filter(r=>JSON.stringify(r).toLowerCase().includes(q)).slice(0,100),'没有找到匹配记录。'):empty('输入关键词即可查找。')}});
+document.addEventListener('input',e=>{if(e.target.matches('#quick-add input'))drafts.set(draftKey(),Object.fromEntries(new FormData(e.target.form)));if(e.target.id==='searchbox'){const q=e.target.value.trim().toLowerCase();$('#found').innerHTML=q?rows(s.records.filter(r=>JSON.stringify(r).toLowerCase().includes(q)).slice(0,100),'没有找到匹配记录。'):empty('输入关键词即可查找。')}});
 document.addEventListener('keydown',e=>{if(authenticated&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();search()}if(e.key==='Escape')$('.shell')?.classList.remove('menu-open')});
 window.addEventListener('popstate',()=>{if(authenticated)navigate(location.hash.slice(1),false).catch(policyError)});
 window.addEventListener('session-ended',lock);
-document.addEventListener('visibilitychange',async()=>{if(authenticated&&!document.hidden&&!$('#dialog').open&&!$('#quick-add input')?.value){try{await refresh();await show()}catch(err){policyError(err)}}});
+document.addEventListener('visibilitychange',async()=>{if(authenticated&&!document.hidden&&!$('#dialog').open&&!drafts.has(draftKey())){try{await refresh();await show()}catch(err){policyError(err)}}});
 boot().catch(e=>{app.innerHTML='<main id="main" class="logincard"><h1>暂时无法打开工作台</h1><p>'+esc(e.message)+'</p><a href="/">重新加载</a></main>'});

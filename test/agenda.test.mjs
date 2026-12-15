@@ -18,7 +18,7 @@ test('undated, start-only and deadline-only records stay reachable',()=>{
  assert.deepEqual(pending,[t]);
  assert.doesNotMatch(statusControl({...t,title:'"><img>',id:'x'}),/<img|已归档/);
 });
-import {partition} from '../public/treemap.js';
+import {partition,modular} from '../public/treemap.js';
 import {daily} from '../public/agenda.js';
 
 test('rectangles keep time proportions, fit the plot and never overlap',()=>{
@@ -60,6 +60,23 @@ test('each weekly row spans the entire plot with a shared baseline',()=>{
    const row=boxes.filter(b=>b.y===y);
    assert.ok(row.every(b=>b.h===row[0].h));
    assert.ok(Math.abs(row.reduce((s,b)=>s+b.w,0)-width)<1e-7);
+  }
+ }
+});
+
+test('modular tiles fill the grid with integer spans and no overlaps',()=>{
+ for(const n of [1,2,3,4,9,10,16,25,34,48,60]){
+  for(const [w,h] of [[800,480],[360,540]]){
+   const boxes=modular(Array.from({length:n},(_,i)=>n-i),w,h);
+   assert.equal(boxes.length,n);
+   assert.ok(Math.abs(boxes.reduce((s,b)=>s+b.w*b.h,0)-w*h)<.001);
+   boxes.forEach(({x,y,w:bw,h:bh},i)=>{
+    if(n>=10&&n<=24){
+     for(const ratio of [x/w*(w>h?8:4),y/h*6,bw/w*(w>h?8:4),bh/h*6])
+      assert.ok(Math.abs(ratio-Math.round(ratio))<1e-6);
+    }
+    for(const b of boxes.slice(i+1))assert.ok(b.x>=x+bw-1e-8||b.y>=y+bh-1e-8||b.x+b.w<=x+1e-8||b.y+b.h<=y+1e-8);
+   });
   }
  }
 });

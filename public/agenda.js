@@ -90,12 +90,13 @@ function workMap(items,weight,heading){
   const planned=sum(items,weight),finished=sum(items.filter(done),weight);
   const pct=percent(finished,planned);
   return '<section class="mapzone"><div class="maphead"><h2>'+heading+' <small>'+count(items)+' / '+items.length+' 项完成</small></h2>'+
+    (timed.length?'<div class="mapmode" role="group" aria-label="时间图布局"><button data-layout="grid">等分</button><button data-layout="exact">按时长</button></div>':'')+
     '<div class="key"><span class="orange">重要</span><span class="blue">普通</span><span class="pale">低</span><span class="green">完成</span></div></div>'+
     (timed.length?'<div class="treemap '+(timed.length>9?'dense':'')+'">'+timed.map(block).join('')+'</div>'+
     '<div class="workprogress"><b>'+pct+'%</b><progress value="'+finished+'" max="'+planned+'" aria-label="按预计用时计算的完成进度"></progress>'+
     '<span>完成 '+fmt(finished)+' / '+fmt(planned)+' 分 · 剩余 '+fmt(planned-finished)+' 分</span></div>':
     '<div class="blankmap">'+(unknown?'任务还没有预计用时。点「记录」补上分钟数，即可生成时间图。':'当前没有任务。可以在清单里添加，或从「待安排」选择日期。')+'</div>')+
-    '<div class="mapnote">面积表示预计分钟，绿色按已完成任务的预计用时计算。'+
+    '<div class="mapnote"><span class="scale-note"></span>绿色按已完成任务的预计用时计算。'+
     (weight===daily&&items.some(t=>daily(t)!==total(t))?'跨日用时按天均分。':'')+
     (unknown?'另有 '+unknown+' 项未估时，仅计入任务数。':'')+'</div></section>';
 }

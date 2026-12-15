@@ -61,20 +61,109 @@ export function partition(weights, width, height) {
   return boxes;
 }
 
+// Integer tracks keep shared edges even when adjacent groups split differently.
+// Try cuts near each group's time share, then prefer readable, balanced tiles.
+export function modular(weights,width,height){
+  const n=weights.length;
+  if(!n||width<=0||height<=0)return [];
+  const portrait=width<height;
+  const cols=portrait?(n<=4?2:4):(n<=4?4:n<=9?6:8);
+  const rows=Math.max(Math.ceil(n/cols),n<=4? (portrait?4:2):n<=9?4:6);
+  const unitW=width/cols,unitH=height/rows;
+  const sums=[0];
+  for(const w of weights)sums.push(sums.at(-1)+w);
+  if(n>48){
+    // Bound the work for unusually large plans.
+    const output=[];
+    for(let r=0;r<rows;r++){
+      const count=Math.floor((r+1)*n/rows)-Math.floor(r*n/rows);
+      for(let k=0;k<count;k++)output.push({x:k*width/count,y:r*unitH,w:width/count,h:unitH});
+    }
+    return output.sort((a,b)=>b.w-a.w);
+  }
+  const cache=new Map();
+  function solve(i,j,w,h){
+    if(w*h<j-i)return null;
+    const key=[i,j,w,h].join();
+    if(cache.has(key))return cache.get(key);
+    if(j-i===1){
+      const a=w*h/(cols*rows),target=weights[i]/sums[n];
+      const ratio=w*unitW/(h*unitH);
+      // A column of halves can sit beside thirds on six tracks.
+      const half=rows===6&&h===3&&w>=2;
+      const cost=(half?-.72:0)+4*Math.log(a/target)**2+.55*Math.log(ratio/1.45)**2+
+        3*Math.max(0,1-unitW*w/96)**2+3*Math.max(0,1-unitH*h/80)**2;
+      return {cost,w,h};
+    }
+    let best=null;
+    for(const vertical of [true,false]){
+      const size=vertical?w:h;
+      for(let cut=1;cut<size;cut++){
+        if(n>32&&Math.abs(cut-size/2)>.51)continue;
+        const share=cut/size;
+        const goal=sums[i]+(sums[j]-sums[i])*share;
+        let k=i+1;
+        while(k<j-1&&sums[k]<goal)k++;
+        const low=Math.max(i+1,j-(size-cut)*(vertical?h:w));
+        const high=Math.min(j-1,i+cut*(vertical?h:w));
+        if(low>high)continue;
+        k=Math.min(high,Math.max(low,k));
+        for(let mid=Math.max(low,k-1);mid<=Math.min(high,k+1);mid++){
+          const a=solve(i,mid,vertical?cut:w,vertical?h:cut);
+          const b=solve(mid,j,vertical?w-cut:w,vertical?h:h-cut);
+          if(!a||!b)continue;
+          const cost=a.cost+b.cost+(size%cut===0||size%(size-cut)===0?0:.16)+Math.abs(.5-share)*.08;
+          if(!best||cost<best.cost)best={cost,a,b,vertical,w,h};
+        }
+      }
+    }
+    cache.set(key,best);
+    return best;
+  }
+  const boxes=[];
+  function place(node,x,y){
+    if(!node.a){boxes.push({x:x*unitW,y:y*unitH,w:node.w*unitW,h:node.h*unitH});return}
+    place(node.a,x,y);
+    place(node.b,x+(node.vertical?node.a.w:0),y+(node.vertical?0:node.a.h));
+  }
+  place(solve(0,n,cols,rows),0,0);
+  // Assign the largest footprint to the longest task, with stable ties.
+  return boxes.sort((a,b)=>Math.round((b.w*b.h-a.w*a.h)/(unitW*unitH)));
+}
+
 let observer;
+let precise=false;
 export function bindMap(root) {
   observer?.disconnect();
   const map=root.querySelector('.treemap');
   if(!map)return;
   const blocks=[...map.children];
   const weights=blocks.map(el=>Number(el.dataset.weight));
-  observer=new ResizeObserver(([{contentRect:{width,height}}])=>{
-    partition(weights,width,height).forEach(({x,y,w,h},i)=>{
+  const draw=(width,height)=>{
+    (precise?partition:modular)(weights,width,height).forEach(({x,y,w,h},i)=>{
       const el=blocks[i];
       Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
     });
-  });
+  };
+  const controls=root.querySelectorAll('[data-layout]');
+  function sync(){
+    controls.forEach(el=>el.setAttribute('aria-pressed',String((el.dataset.layout==='exact')===precise)));
+    root.querySelector('.scale-note').textContent=precise?'面积按预计分钟分配。':'格子大小近似表示用时，分钟数以标注为准。';
+  }
+  for(const el of controls)el.onclick=()=>{
+    precise=el.dataset.layout==='exact';
+    sync();
+    draw(map.clientWidth,map.clientHeight);
+  };
+  sync();
+  observer=new ResizeObserver(([{contentRect:{width,height}}])=>draw(width,height));
   observer.observe(map);
+  for(const tile of blocks)tile.onpointermove=e=>{
+    if(e.pointerType!=='mouse')return;
+    const r=tile.getBoundingClientRect();
+    tile.style.setProperty('--mx',100*(e.clientX-r.left)/r.width+'%');
+    tile.style.setProperty('--my',100*(e.clientY-r.top)/r.height+'%');
+  };
   for(const el of root.querySelectorAll('[data-pair]')){
     const pair=root.querySelectorAll('[data-pair="'+el.dataset.pair+'"]');
     const set=on=>pair.forEach(node=>node.classList.toggle('linked',on));

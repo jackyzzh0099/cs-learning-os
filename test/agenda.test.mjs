@@ -1,5 +1,5 @@
 import {state} from '../public/client.js';
-import {home,capacity} from '../public/agenda.js';
+import {home,capacity,breakdown} from '../public/agenda.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {schedule,statusControl} from '../public/agenda.js';
@@ -93,16 +93,16 @@ test('capacity combines school and OS across Shanghai midnight, including paused
  assert.equal(capacity(arr,new Date('2026-02-02T00:00:00+08:00')).needed,0);
 });
 
-test('skipped tasks are visible but have no weight in the plan or backlog',()=>{
+test('skips count towards the original plan but are never outstanding or complete',()=>{
  const start='2026-01-05', base={kind:'task',start,week:start,expected:30,status:'跳过',title:'sample',id:'x'};
  const now=new Date(start+'T18:00:00+08:00');
  const only=capacity([base],now);
- assert.equal(only.planned,0);
+ assert.equal(only.planned,30);assert.equal(only.omitted,30);assert.equal(only.completed,0);
  assert.equal(only.needed,0);
  assert.equal(only.skips,1);
  const mixed=capacity([base,{...base,status:'已完成',expected:45},{...base,status:'暂停',expected:15}],now);
  assert.equal(mixed.completed,45);
- assert.equal(mixed.planned,60);
+ assert.equal(mixed.planned,90);
  assert.equal(mixed.needed,15);
  const backup={...state};
  try{
@@ -111,5 +111,30 @@ test('skipped tasks are visible but have no weight in the plan or backlog',()=>{
   assert.match(html,/tile skipped/);
   assert.match(html,/0 项未完成/);
   assert.doesNotMatch(html,/NaN|Infinity|max="0"/);
+ }finally{Object.assign(state,backup)}
+});
+
+test('minute totals split completion, skips and open work',()=>{
+ const t={expected:15,status:'跳过'},d={expected:45,status:'已完成'};
+ assert.deepEqual(breakdown([d,t]),{completed:45,omitted:15,open:0,planned:60,pct:'75%'});
+ assert.equal(breakdown([t]).pct,'0%');
+ assert.equal(breakdown([d]).pct,'100%');
+ assert.equal(breakdown([d,t,{expected:30,status:'暂停'}]).pct,'50%');
+ assert.equal(breakdown([]).pct,'—');
+});
+test('only overview has daily summary and both sets of tasks',()=>{
+ const backup={...state},week='2026-01-05';
+ try{
+  Object.assign(state,{week,focusDay:week,records:['主线','课内'].map((track,i)=>({
+   id:'sample'+i,kind:'task',status:i?'跳过':'已完成',week,start:week,title:track,track,expected:30
+  }))});
+  for(const section of ['home','classes','outside']){
+   state.section=section;
+   const html=home();
+   assert.equal(html.includes('class="capacity"'),section==='home');
+   assert.equal(html.includes('class="workspace course"'),section!=='outside');
+   assert.equal(html.includes('class="workspace os"'),section!=='classes');
+   assert.match(html,/class="segments"/);
+  }
  }finally{Object.assign(state,backup)}
 });

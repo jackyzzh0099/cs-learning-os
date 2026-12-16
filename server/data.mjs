@@ -88,7 +88,7 @@ export async function preview(db,admin,who,state,b){
  if(new TextEncoder().encode(JSON.stringify(data)).length>700000)fail(413,'变更预览超过 700 KB，请缩小修改范围。整库迁移请参考部署手册。');
  return {data,signature:await sign(admin.signing,data),counts:{create:diff.filter(x=>!x.before).length,update:diff.filter(x=>x.before&&x.after).length,move:diff.filter(x=>x.before&&x.after&&x.before.week!==x.after.week).length,delete:diff.filter(x=>!x.after).length}};
 }
-export async function commit(db,admin,who,b,reauth){
+export async function commit(db,admin,who,b,reauth,receipt=null){
  const {data,signature}=b.preview||{};
  if(!data||data.who!==who.id||!equal(await sign(admin.signing,data),signature))fail(403,'预览签名无效，或与当前身份不匹配。');
  const replay=async()=>one(db,'SELECT revision FROM journal WHERE ticket=?',data.ticket);
@@ -100,6 +100,7 @@ export async function commit(db,admin,who,b,reauth){
  const deletes=diff.filter(d=>!d.after).map(d=>d.before.id);
  const stamp=new Date().toISOString();
  const commands=[query(db,'INSERT INTO journal VALUES(?,?,?,?,?,?)',revision+1,data.ticket,who.id,who.kind==='token'?'AI · '+who.label:'网页 · '+data.mode,stamp,JSON.stringify(diff))];
+ if(receipt)commands.push(receipt);
  if(writes.length)commands.push(query(db,`INSERT INTO records SELECT value->>0,value->>1,value->>2,value->>3,value->>4,value->>5,value->>6 FROM json_each(?) WHERE true ON CONFLICT(id) DO UPDATE SET title=excluded.title,value=excluded.value,version=excluded.version,updated=excluded.updated`,JSON.stringify(writes)));
  if(deletes.length)commands.push(query(db,'DELETE FROM records WHERE id IN (SELECT value FROM json_each(?))',JSON.stringify(deletes)));
  commands.push(query(db,'DELETE FROM journal WHERE revision<=?',revision-99));

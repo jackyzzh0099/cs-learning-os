@@ -10,6 +10,7 @@ function esc(value) {
 }
 
 const paths = {
+  outside:'<path d="M3 5h18v13H3zM8 21h8M12 18v3M7 9l3 2-3 2m5 0h4"/>',
   home: '<rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/>',
   plan: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M7 3v4m10-4v4M3 10h18m-14 5 2 2 4-4"/>',
   routes: '<circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.5 5H15a3.5 3.5 0 1 1 0 7H9a3.5 3.5 0 0 0 0 7h6.5"/>',

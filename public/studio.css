@@ -1,11 +1,8 @@
 /* The calendar and the map share the same task colours. */
 .studio {
  --mint:light-dark(#268064,#62cba9);--hours:light-dark(#7da8db,#769ac7);
- --surface:color-mix(in srgb,var(--paper) 78%,transparent);
- --edge2:color-mix(in srgb,var(--line) 74%,transparent);
  --page-gap:clamp(1rem,3vw,3.6rem);--content:100rem;
- --sidebar:11.5rem;
- background:linear-gradient(125deg,light-dark(#e9eff7,#101826),transparent 75%),light-dark(#eef2f6,#131d2d);
+ --sidebar:clamp(12rem,14vw,14.5rem);
 }
 .studio .sidebar {padding:1.3rem .65rem;border:0;border-right:1px solid var(--edge2);gap:1.3rem;box-shadow:none}
 .studio .brand small {display:none}
@@ -315,3 +312,90 @@
  .meter span,.meter em {font-size:.74rem}
  .meter b {font-size:.89rem}
 }
+
+/* Shared surfaces, controls and task progress. */
+html:root {
+ --skip:light-dark(#858e9d,#acb5c4);
+ --radius-control:.8rem;--radius-panel:1.25rem;
+ --surface:color-mix(in srgb,var(--paper) 74%,transparent);
+ --edge2:color-mix(in srgb,var(--edge) 63%,var(--line));
+ --glint:inset 0 1px 0 var(--edge),0 12px 32px -25px #10274552;
+}
+body {
+ background:radial-gradient(ellipse at 94% 6%,var(--sun),transparent 48%),
+ radial-gradient(ellipse at 9% 18%,var(--haze),transparent 65%),
+ radial-gradient(ellipse at 74% 110%,color-mix(in srgb,var(--haze) 58%,transparent),transparent 55%),var(--canvas);
+ background-attachment:fixed;
+}
+.studio :is(.workspace,.timeline,.capacity,.card,.lane,.metric,.datecell),.logincard {
+ background:var(--surface);border:1px solid var(--edge2);border-radius:var(--radius-panel);
+ box-shadow:var(--glint);backdrop-filter:blur(22px) saturate(115%);
+}
+.studio .sidebar {
+ background:color-mix(in srgb,var(--paper) 62%,transparent);
+ border-right:1px solid var(--edge2);backdrop-filter:blur(32px) saturate(124%);
+ padding:1.25rem .85rem;gap:1.45rem;
+}
+.studio .navitem {min-height:2.65rem;font-size:.9rem;gap:.75rem;border-radius:.8rem}
+.studio .navgroup+.navgroup {margin-top:1rem}
+.studio .navlabel {font-size:.73rem;letter-spacing:.09em}
+.studio .brand {padding-inline:.6rem}
+.studio .navitem.active,.studio .navitem[aria-current=page] {
+ background:linear-gradient(118deg,#4d739a,#35587e);border-color:#ffffff45;
+ box-shadow:inset 0 1px 0 #ffffff29,0 5px 12px -7px #17375e80;
+}
+.studio .topbar {min-height:4.8rem;gap:1rem}
+.studio .breadcrumbs {color:var(--muted)}
+:is(.studio,dialog,.logincard) :is(.button,.iconbtn,.primary,.danger,.ghost,.tabs button,.daylink,.mapmode button,.entrytools button,.range button,.switches button,.quickstate,select,input:not([type=checkbox]),textarea) {
+ border-radius:var(--radius-control);
+}
+:is(.studio,dialog,.logincard) :is(.primary,button[type=submit]:not(.danger,.ghost)){
+ color:var(--on-accent);border-color:transparent;
+ background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 90%,white),var(--accent));
+ box-shadow:inset 0 1px #ffffff30,0 4px 12px -7px #1a467a80;
+}
+.studio .toolbar .button,.tabs,.mapmode,dialog input:not([type=checkbox]),dialog textarea,dialog select,.field input:not([type=checkbox]),.field select {
+ background-color:color-mix(in srgb,var(--raised) 72%,transparent);
+ border-color:var(--line);box-shadow:inset 0 1px 0 var(--edge);
+}
+.studio .tabs,.studio .mapmode {border:1px solid var(--line);border-radius:1rem}
+.studio .tabs .active,.studio .mapmode button[aria-pressed=true] {background:var(--tint);color:var(--ink)}
+.studio .row {border-color:var(--line)}
+.studio .rowlink:hover {background:color-mix(in srgb,var(--tint) 68%,transparent)}
+.studio .segments {display:block;width:100%;height:7px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--hours) 26%,var(--subtle))}
+.meter .segments {height:.55rem}
+.stack-slot,.workprogress .segments {min-width:1rem;flex:1}
+.weekstat .segments {margin:.5rem 0}
+.workprogress {flex-wrap:wrap;row-gap:.35rem}
+.workprogress span {font-variant-numeric:tabular-nums}
+.sw {display:inline-block;width:.56rem;height:.56rem;border-radius:3px;margin-right:.3rem}
+.done-key {background:var(--mint)}
+.skip-key {background:var(--skip)}
+.open-key {background:var(--hours)}
+.daytitle {flex-wrap:wrap}
+@media(max-width:76rem) and (min-width:52.01rem){
+ .studio .sidebar {padding-inline:.4rem}
+ .studio .navitem {gap:.22rem;font-size:.73rem;min-height:3.6rem}
+ .studio .brand {padding-inline:0}
+}
+@media(max-width:66rem){.weekstat .segments {flex:1;min-width:1.5rem}}
+@media(max-width:52rem){
+ .studio .sidebar {background:color-mix(in srgb,var(--paper) 94%,transparent)}
+ .studio .topbar {gap:.35rem;min-height:4rem}
+}
+@media(max-width:48rem){
+ .meter .stack-slot {grid-column:1/-1;grid-row:2}
+ .meter span {white-space:normal}
+}
+@media(max-width:42rem){
+ .weekstat .segments {grid-area:2/1;margin:0}
+ .workprogress span {flex-basis:100%}
+ .studio .topbar {gap:.15rem}
+ .studio .breadcrumbs {display:none}
+}
+@media(forced-colors:none){
+ :where(html,body,body *) {scrollbar-color:transparent transparent;scrollbar-width:thin}
+ :is(html,.entries,.sidebar,dialog,.ref-list,.tablewrap,.board,textarea,.bodycopy pre,.searchresults,.weekstrip,pre) {transition:scrollbar-color .45s ease}
+ .is-scrolling {scrollbar-color:light-dark(rgba(65,91,120,.66),rgba(196,214,237,.68)) transparent;transition-duration:70ms}
+}
+@media(prefers-reduced-motion:reduce){html,.entries,.sidebar,dialog {transition:none}}

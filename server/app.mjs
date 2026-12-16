@@ -1,3 +1,4 @@
+import {bridge} from './bridge.mjs';
 import {body,fail,json,one,all} from './common.mjs';
 import {identify,setup,login,recheck,security} from './auth.mjs';
 import {snapshot,preview,commit} from './data.mjs';
@@ -24,6 +25,7 @@ async function route(req,env,asset){
  if(path==='setup'&&req.method==='POST')return setup(req,env,admin,await body(req));
  if(path==='login'&&req.method==='POST')return login(req,db,admin,await body(req));
  const who=await identify(req,db);
+ if(path==='bridge')return bridge(req,env,who);
  if(path==='logout'||path==='security'||path.startsWith('security/'))return security(req,db,admin,who,path,req.method==='POST'?await body(req):{});
  if(req.method==='GET'){
   if(path==='history'){return json({entries:(await all(db,'SELECT revision,actor,source,stamp,diff FROM journal ORDER BY revision DESC LIMIT 100')).map(({diff,...r})=>({...r,changes:JSON.parse(diff).map(({before,after})=>({id:(after||before).id,title:(after||before).title,action:before?after?'修改':'删除':'新增'}))}))})}

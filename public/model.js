@@ -21,5 +21,5 @@ export function shift(d,offset){const date=new Date(d+'T12:00:00Z');date.setUTCD
 export function monday(d=day()){return shift(d,-((new Date(d+'T12:00:00Z').getUTCDay()+6)%7))}
 export function tally(items){
  const tasks=items.filter(r=>r.kind==='task'), times=items.filter(r=>r.kind==='time');
- return {tasks:tasks.filter(counted).length,done:tasks.filter(r=>r.status==='已完成').length,minutes:[...tasks,...times].reduce((n,r)=>n+(r.actual||0),0),projects:items.filter(r=>r.kind==='project').length,chaptersDone:items.filter(r=>r.kind==='chapter'&&r.status==='已完成').length,assets:items.filter(r=>['note','resource','test'].includes(r.kind)).length};
+ return {tasks:tasks.filter(t=>t.status!=='已归档').length,done:tasks.filter(r=>r.status==='已完成').length,minutes:[...tasks,...times].reduce((n,r)=>n+(r.actual||0),0),projects:items.filter(r=>r.kind==='project').length,chaptersDone:items.filter(r=>r.kind==='chapter'&&r.status==='已完成').length,assets:items.filter(r=>['note','resource','test'].includes(r.kind)).length};
 }

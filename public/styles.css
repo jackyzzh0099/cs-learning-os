@@ -113,7 +113,8 @@ hr { border:0; border-top:1px solid var(--line); margin: 1rem 0; }
 /* Application frame */
 .shell { min-height:100vh; min-height:100dvh; display:grid; grid-template-columns:var(--sidebar) minmax(0,1fr); align-items:start; }
 .sidebar {
-  position:sticky; top:0; z-index:var(--z-nav); height:100vh; height:100dvh; overflow-y:auto;
+  position:fixed; top:0; left:0; width:var(--sidebar); z-index:var(--z-nav);
+  height:100vh; height:100dvh; overflow-y:auto; overscroll-behavior-y:contain;
   scrollbar-width:thin; background:var(--paper); border-inline-end:1px solid var(--line);
   box-shadow: inset -1px 0 var(--glass-line);
   display:flex; flex-direction:column; align-items:stretch; gap:1.75rem;
@@ -144,7 +145,7 @@ hr { border:0; border-top:1px solid var(--line); margin: 1rem 0; }
 .navitem.active, .navitem[aria-current="page"] { background:var(--tint); color:var(--accent); border-color:color-mix(in srgb,var(--accent) 17%,transparent); font-weight:700; }
 .navitem :where(svg,.icon) { width:1.2rem; height:1.2rem; }
 .sidebar > footer, .sidefoot { margin-top:auto; padding-top:1rem; border-top:1px solid var(--line); }
-.main { min-width:0; width:100%; max-width:calc(var(--content) + 2 * var(--page-gap)); padding:0 var(--page-gap) 4rem; margin-inline:auto; }
+.main { grid-column:2; min-width:0; width:100%; max-width:calc(var(--content) + 2 * var(--page-gap)); padding:0 var(--page-gap) 4rem; margin-inline:auto; }
 .topbar { min-height:4.65rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--line); margin-bottom:2rem; }
 .breadcrumbs { color:var(--muted); font-size:.875rem; display:flex; align-items:center; flex-wrap:wrap; gap:.55rem; }
 .toolbar, .actions { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }

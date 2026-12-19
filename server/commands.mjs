@@ -47,7 +47,7 @@ function operations(id,type,p,state){
    if(old)check((old.start||old.due)===p.date&&(!old.due||old.due===p.date));
    record.start=p.date;record.due=p.date;record.week=monday(p.date);
    if(!old)Object.assign(record,{kind,status:'未开始'});
-   else check(!['跳过','已完成'].includes(old.status));
+   else check(!['跳过','顺延','已完成'].includes(old.status));
   }
   ops.push({id,action:old?'update':'create',record});
  }

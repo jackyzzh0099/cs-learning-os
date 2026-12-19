@@ -29,7 +29,7 @@ export async function mirrors(db,{records,revision},today,stamp){
   current_week:of('week').filter(w=>w.week===monday(today)).map(compact),
   week_tasks:active.filter(t=>t.week===monday(today)).map(t=>t.id),
   yesterday_tasks:on(shift(today,-1)),today_tasks:on(today),
-  important:active.filter(t=>t.priority==='高'&&!['已完成','跳过'].includes(t.status)).map(t=>t.id),
+  important:active.filter(t=>t.priority==='高'&&!['已完成','跳过','顺延'].includes(t.status)).map(t=>t.id),
   progress:tally(records),chapters:of('chapter').map(compact),
   preferences:redact(prefs?.description||''),assessment:redact(last?.assessment||''),
   recent:history.slice(0,5).map(h=>[h.id,h.kind,h.stamp,h.revision])};

@@ -1,5 +1,5 @@
 import {home,statusControl,onDate} from './agenda.js';
-import {kinds,states,taskStates,day,monday,shift,tally} from './model.js';
+import {kinds,states,taskStates,plannedTask,day,monday,shift,tally} from './model.js';
 import {state as s,byId,of,pageInfo,groupKinds,inWeek,tasksInWeek} from './client.js';
 import {esc,action,options,pill,empty,title,row,rows,section,art,icon} from './ui.js';
 const go=(key,label)=>action('nav',esc(label),key,'ghost');
@@ -35,7 +35,7 @@ function catalog(){
 }
 function stats(){
  const t=tally(s.records), list=(label,val)=>'<div class="statrow"><span>'+esc(label)+'</span><strong>'+esc(val)+'</strong></div>';
- const hist=Array.from({length:8},(_,i)=>shift(monday(),-7*(7-i))).map(w=>{const ts=tasksInWeek(w).filter(t=>t.status!=='已归档');return list(w,ts.length?ts.filter(r=>r.status==='已完成').length+' / '+ts.length:'无任务')}).join('');
+ const hist=Array.from({length:8},(_,i)=>shift(monday(),-7*(7-i))).map(w=>{const ts=tasksInWeek(w).filter(plannedTask);return list(w,ts.length?ts.filter(r=>r.status==='已完成').length+' / '+ts.length:'无任务')}).join('');
  return title('Activity','学习统计','任务实际分钟与独立学习时长相加。一次学习选择一种方式登记。')+
  '<div class="grid3">'+metric('累计分钟',t.minutes)+metric('已完成 / 计划任务',t.done+' / '+t.tasks)+metric('笔记、资源与测试',t.assets)+'</div><div class="grid2">'+section('近八周任务完成情况',hist)+section('各路线学习投入',of('route').map(r=>list(r.title,tally(s.records.filter(x=>x.routes?.includes(r.id))).minutes+' 分钟')).join('')+'<p class="muted">跨路线记录会计入每条关联路线。</p>')+section('项目与里程碑',of('project').map(p=>{const m=of('milestone').filter(r=>r.projects?.includes(p.id));return list(p.title,m.length?m.filter(r=>r.status==='已完成').length+'/'+m.length+' 个里程碑':p.status)}).join(''))+section('阅读进度',of('route').map(p=>{const a=of('chapter').filter(r=>r.routes?.includes(p.id));return a.length?list(p.title,a.filter(r=>r.status==='已完成').length+'/'+a.length+' 个章、节条目'):''}).join(''))+'</div>';
 }

@@ -1,8 +1,10 @@
-import {day, monday, shift, taskStates as states, counted, tally} from './model.js';
+import {day, monday, shift, taskStates as states, counted, plannedTask, tally} from './model.js';
 import {state as s, of, byId, inWeek} from './client.js';
 import {action, icon, esc, options} from './ui.js';
 
 const labels = '一二三四五六日';
+const deferred=t=>t.status==='顺延';
+const planCount=items=>items.filter(plannedTask).length;
 const skipped=t=>t.status==='跳过';
 const done = t => t.status === '已完成';
 const count = tasks => tasks.filter(done).length;
@@ -35,7 +37,7 @@ function slotPicker(t) {
     options(choices,'')+'</select></label>';
 }
 
-const hue = t => skipped(t)?'skipped':done(t)?'green':t.track==='课内'?'violet':t.priority==='高'?'orange':t.priority==='低'?'pale':'blue';
+const hue = t => deferred(t)?'deferred':skipped(t)?'skipped':done(t)?'green':t.track==='课内'?'violet':t.priority==='高'?'orange':t.priority==='低'?'pale':'blue';
 const sum=(items,weight)=>items.reduce((n,t)=>n+weight(t),0);
 const total=t=>t.expected||0;
 export function daily(t){
@@ -57,13 +59,16 @@ export function weekHeader(){
 export function breakdown(items,weight=total){
   let completed=0,omitted=0,open=0;
   for(const t of items){
-    if(t.status==='已归档')continue;
+    if(!plannedTask(t))continue;
     if(done(t))completed+=weight(t);
     else if(skipped(t))omitted+=weight(t);
     else open+=weight(t);
   }
   const planned=completed+omitted+open;
-  return {completed,omitted,open,planned,pct:planned?percent(completed,planned)+'%':'—'};
+  // Even an entirely untimed plan can be fully skipped.
+  const allSkipped=!planned&&items.some(skipped)&&!items.some(counted);
+  const pct=planned?percent(completed+omitted,planned)+'%':allSkipped?'100%':'—';
+  return {completed,omitted,open,planned,pct};
 }
 
 function description(p){
@@ -72,7 +77,7 @@ function description(p){
 
 function segments(p){
   const scale=p.planned?100/p.planned:0;
-  const green=p.completed*scale,gray=p.omitted*scale;
+  const green=p.completed*scale,gray=p.planned?p.omitted*scale:p.pct==='100%'?100:0;
   const label=description(p);
   return '<svg class="segments" role="img" aria-label="'+label+'" viewBox="0 0 100 1" preserveAspectRatio="none">'+
     '<title>'+label+'</title><rect width="'+green+'" height="1" fill="var(--mint)"/>'+
@@ -91,7 +96,7 @@ function column(d,items,max,i){
   }).join('');
   return '<button class="load" data-a="pick-day" data-id="'+d+'" aria-pressed="'+(s.focusDay===d)+'" title="'+info+'" aria-label="'+info+'">'+
     '<span>'+label+'</span><svg viewBox="0 0 80 48" preserveAspectRatio="none" aria-hidden="true">'+stack+'</svg>'+
-    '<b>'+(p.planned?fmt(p.planned):items.length?'未估':'—')+'</b><small>'+count(items)+'/'+items.length+'</small></button>';
+    '<b>'+(p.planned?fmt(p.planned):planCount(items)?'未估':items.length?'0':'—')+'</b><small>'+count(items)+'/'+planCount(items)+'</small></button>';
 }
 
 function taskLine(t,i) {
@@ -119,14 +124,14 @@ function workMap(items,weight,heading,course){
   const included=items.filter(counted);
   const unknown=included.filter(t=>!weight(t)).length;
   const p=breakdown(items,weight);
-  return '<section class="mapzone"><div class="maphead"><h2>'+heading+' <small>'+count(items)+' / '+items.length+' 项完成</small></h2>'+
+  return '<section class="mapzone"><div class="maphead"><h2>'+heading+' <small>'+count(items)+' / '+planCount(items)+' 项完成</small></h2>'+
     (timed.length?'<div class="mapmode" role="group" aria-label="时间图布局"><button data-layout="grid">等分</button><button data-layout="exact">按时长</button></div>':'')+
-    '<div class="key">'+(course?'<span class="violet">课内</span>':'<span class="orange">重要</span><span class="blue">普通</span><span class="pale">低</span>')+'<span class="green">完成</span>'+(items.some(skipped)?'<span class="skipped">跳过</span>':'')+'</div></div>'+
+    '<div class="key">'+(course?'<span class="violet">课内</span>':'<span class="orange">重要</span><span class="blue">普通</span><span class="pale">低</span>')+'<span class="green">完成</span>'+(items.some(skipped)?'<span class="skipped">跳过</span>':'')+(items.some(deferred)?'<span class="deferred">顺延</span>':'')+'</div></div>'+
     (timed.length?'<div class="treemap '+(timed.length>9?'dense':'')+'">'+timed.map(block).join('')+'</div>'+
     '<div class="workprogress"><b>'+p.pct+'</b>'+segments(p)+'<span>'+description(p)+'</span></div>':
-    '<div class="blankmap">'+(unknown?'任务还没有预计用时。点「记录」补上分钟数，即可生成时间图。':'当前没有任务。可以在清单里添加，或从「待安排」选择日期。')+'</div>')+
-    items.filter(t=>skipped(t)&&!weight(t)).map(t=>action('log-task',esc(t.title)+' · 跳过 · 未估时',t.id,'skipped untimed')).join('')+
-    '<div class="mapnote"><span class="scale-note"></span>绿色为完成，灰色为跳过。'+
+    '<div class="blankmap">'+(items.length?'任务还没有预计用时。点「记录」补上分钟数，即可生成时间图。':'当前没有任务。可以在清单里添加，或从「待安排」选择日期。')+'</div>')+
+    items.filter(t=>(skipped(t)||deferred(t))&&!weight(t)).map(t=>action('log-task',esc(t.title)+' · '+t.status+' · 未估时',t.id,hue(t)+' untimed')).join('')+
+    '<div class="mapnote"><span class="scale-note"></span>绿色为完成，灰色为跳过。'+(items.some(deferred)?'玫红色为顺延，保留原面积，不计入计划用时。':'')+
     (weight===daily&&items.some(t=>daily(t)!==total(t))?'跨日用时按天均分。':'')+
     (unknown?'另有 '+unknown+' 项未估时，仅计入任务数。':'')+'</div></section>';
 }
@@ -144,7 +149,7 @@ export function capacity(tasks,now=new Date()){
   const pos=Math.min(1,ratio)*2,lo=pos<1?0:1;
   const color=stops[lo].map((v,i)=>Math.round(v+(stops[lo+1][i]-v)*(pos-lo)));
   const coursework=sum(open.filter(t=>t.track==='课内'),daily);
-  return {...progress,skips:visible.length-all.length,all,remaining,needed,ratio,color,coursework,outside:Math.max(0,needed-coursework),unknown:open.filter(t=>!total(t)).length};
+  return {...progress,skips:visible.filter(skipped).length,all,remaining,needed,ratio,color,coursework,outside:Math.max(0,needed-coursework),unknown:open.filter(t=>!total(t)).length};
 }
 
 const duration=n=>n<60?fmt(n)+' 分':Math.floor(n/60)+' 小时'+(n%60?' '+fmt(n%60)+' 分':'');
@@ -157,7 +162,7 @@ export function updateCapacity(root){
   bar.style.setProperty('--pressure','rgb('+color.join(' ')+')');
   bar.querySelector('.stack-slot').innerHTML=segments(progress);
   bar.querySelector('.completion b').textContent=progress.pct;
-  bar.querySelector('.completion span').textContent='完成 '+fmt(completed)+' / '+fmt(planned)+' 分 · 跳过 '+fmt(progress.omitted)+' 分';
+  bar.querySelector('.completion span').textContent='完成 '+fmt(completed)+' 分 · 跳过 '+fmt(progress.omitted)+' 分 · 共 '+fmt(planned)+' 分';
   bar.querySelector('.pressure progress').value=Math.min(1,ratio);
   bar.querySelector('.pressure b').textContent=pct+'%';
   bar.querySelector('.pressure span').textContent=duration(needed)+' / 距午夜 '+duration(remaining);
@@ -190,7 +195,7 @@ export function home(){
   const isCourse=t=>t.track==='课内';
   const {dates,tasks,days,pending}=schedule(of('task').filter(t=>!only||isCourse(t)===course),s.week);
   const weekProgress=breakdown(tasks);
-  const max=Math.max(1,...days.map(items=>sum(items,daily)));
+  const max=Math.max(1,...days.map(items=>breakdown(items,daily).planned));
   const idx=dates.indexOf(s.focusDay);
   const list=s.focusDay==='pending'?pending:idx<0?tasks:days[idx];
   const goal=of('week').find(r=>r.week===s.week);
@@ -202,7 +207,7 @@ export function home(){
     '<div class="meter pressure"><em>时间占用</em><b></b><progress max="1" aria-label="今日未完成计划占剩余时间"></progress><span></span></div>'+
     '<div class="daydetail">未完成用时 / 距午夜<small class="balance"></small></div></div>'+
     '<div class="daylinks">'+['os','course'].map(id=>action('jump-today','<em></em><strong></strong>'+icon('right'),id,'daylink')).join('')+'</div></section>')+
-    '<section class="timeline"><div class="weekstat"><div>整周完成 <b>'+count(tasks)+' / '+tasks.length+' 项</b></div>'+
+    '<section class="timeline"><div class="weekstat"><div>整周完成 <b>'+count(tasks)+' / '+planCount(tasks)+' 项</b></div>'+
     segments(weekProgress)+
     '<small>实际记录 '+minutes+' 分钟</small><div class="switches">'+chip('all','整周')+chip('pending','待安排 '+pending.filter(t=>counted(t)&&!done(t)).length)+'</div></div>'+
     '<div class="columns">'+dates.map((d,i)=>column(d,days[i],max,i)).join('')+'</div></section>'+

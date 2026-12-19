@@ -1,5 +1,5 @@
-import {taskStates,kinds,fields,layout,monday} from '../public/model.js';
-import {all,one,query,fail,sign,equal} from './common.mjs';
+import {taskStates,kinds,fields,layout,monday,shift} from '../public/model.js';
+import {all,one,query,fail,sign,equal,digest} from './common.mjs';
 const metadata=['id','kind','title','version','created','updated','completed'];
 const ordinary=r=>Object.fromEntries(Object.entries(r).filter(([k])=>!['version','created','updated','completed'].includes(k)));
 export async function snapshot(db){
@@ -82,6 +82,25 @@ export async function preview(db,admin,who,state,b){
    next.set(id,after);
   }
   diff.push({before,after});
+ }
+ // Include both records in the same signed preview, transaction and undo entry.
+ if(mode==='edit'){
+  for(const {before,after} of diff.slice()){
+   if(after?.kind!=='task'||after.status!=='顺延'||before?.status==='顺延')continue;
+   const date=after.start||after.due;
+   if(!date)fail(422,'请先给任务安排日期，再选择顺延。');
+   const id='defer.'+await digest(after.id+':'+date);
+   // Re-selecting the status must preserve any subsequent edits to the copy.
+   if(next.has(id))continue;
+   if(seen.has(id))fail(409,'不能同时顺延和删除次日任务。');
+   const copy={...ordinary(after),id,status:'未开始',week:monday(shift(date,1))};
+   delete copy.actual;
+   for(const key of ['start','due'])if(copy[key])copy[key]=shift(copy[key],1);
+   validate(copy);
+   const created={...copy,version:state.revision+2,created:stamp,updated:stamp};
+   next.set(id,created);
+   diff.push({before:null,after:created});
+  }
  }
  graph(next);if(!diff.length)fail(422,'方案没有产生变化。');
  const data={ticket:crypto.randomUUID(),who:who.id,revision:state.revision,expires:Date.now()+10*60000,mode,diff};

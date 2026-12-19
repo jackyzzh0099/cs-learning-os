@@ -100,6 +100,8 @@ test('skips count towards the original plan but are never outstanding or complet
  assert.equal(only.planned,30);assert.equal(only.omitted,30);assert.equal(only.completed,0);
  assert.equal(only.needed,0);
  assert.equal(only.skips,1);
+ assert.equal(only.pct,'100%');
+ assert.equal(breakdown([{status:'跳过'}]).pct,'100%');
  const mixed=capacity([base,{...base,status:'已完成',expected:45},{...base,status:'暂停',expected:15}],now);
  assert.equal(mixed.completed,45);
  assert.equal(mixed.planned,90);
@@ -109,6 +111,8 @@ test('skips count towards the original plan but are never outstanding or complet
   Object.assign(state,{records:[base],week:start,focusDay:start,section:'home'});
   const html=home();
   assert.match(html,/tile skipped/);
+  assert.match(html,/workprogress"><b>100%<\/b>/);
+  assert.match(html,/<rect x="0" width="100" height="1" fill="var\(--skip\)"/);
   assert.match(html,/0 项未完成/);
   assert.doesNotMatch(html,/NaN|Infinity|max="0"/);
  }finally{Object.assign(state,backup)}
@@ -116,10 +120,10 @@ test('skips count towards the original plan but are never outstanding or complet
 
 test('minute totals split completion, skips and open work',()=>{
  const t={expected:15,status:'跳过'},d={expected:45,status:'已完成'};
- assert.deepEqual(breakdown([d,t]),{completed:45,omitted:15,open:0,planned:60,pct:'75%'});
- assert.equal(breakdown([t]).pct,'0%');
+ assert.deepEqual(breakdown([d,t]),{completed:45,omitted:15,open:0,planned:60,pct:'100%'});
+ assert.equal(breakdown([t]).pct,'100%');
  assert.equal(breakdown([d]).pct,'100%');
- assert.equal(breakdown([d,t,{expected:30,status:'暂停'}]).pct,'50%');
+ assert.equal(breakdown([d,t,{expected:30,status:'暂停'}]).pct,'67%');
  assert.equal(breakdown([]).pct,'—');
 });
 test('only overview has daily summary and both sets of tasks',()=>{

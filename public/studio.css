@@ -295,6 +295,8 @@
  .daylink svg {grid-column:2;grid-row:1/3;width:1rem}
 }
 
+.deferred {--paint:#ed84ae;--wash:#fac4d8}
+.deferred .face,.deferred.untimed,select.quickstate[data-tone="顺延"] {background:linear-gradient(125deg,var(--paint,#ed84ae),var(--wash,#fac4d8));color:#531830}
 .skipped {--paint:#a8afb9;--wash:#d8dce1}
 .skipped .face,.untimed {color:#29323e}
 .skipped .face {background:linear-gradient(125deg,var(--paint),var(--wash))}
